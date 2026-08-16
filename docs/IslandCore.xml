@@ -1,0 +1,205 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<doc>
+	<assembly>
+		<name>IslandCore</name>
+	</assembly>
+
+	<members>
+		<member name="T:IslandCore.QuitPolicy">
+			<summary>Enumeration types of application quit methods. <c>OnExplicitQuit</c> requires manually calling the Application.Quit() method.</summary>
+		</member>
+		<member name="T:IslandCore.ApplicationAllWindowClosedEventArgs">
+			<summary>The parameter type of the event triggered when all windows are closed.</summary>
+		</member>
+		<member name="P:IslandCore.ApplicationAllWindowClosedEventArgs.LastClosedWindow">
+			<summary>The last window that was closed.</summary>
+		</member>
+		<member name="T:IslandCore.ApplicationQuitCompletedEventArgs">
+			<summary>The parameter type for the event when the app is about to quit.</summary>
+		</member>
+		<member name="P:IslandCore.ApplicationQuitCompletedEventArgs.ExitCode">
+			<summary>Change the app's exit code.</summary>
+		</member>
+		<member name="T:IslandCore.Application">
+			<summary>The base class for apps using Xaml Island.</summary>
+		</member>
+		<member name="M:IslandCore.Application.InitializeXamlManager">
+			<summary>You need to call this method in the constructor to initialize it.</summary>
+		</member>
+		<member name="M:IslandCore.Application.RunMessageLoop">
+			<summary>Call this method to start the message loop; usually, calling this method will create it automatically.</summary>
+		</member>
+		<member name="P:IslandCore.Application.Current">
+			<summary>Get the current unique instance.</summary>
+		</member>
+		<member name="P:IslandCore.Application.MainWindow">
+			<summary>Get or set the MainWindow in the Application.</summary>
+		</member>
+		<member name="P:IslandCore.Application.Windows">
+			<summary>All open windows will be listed here, including the main window.</summary>
+		</member>
+		<member name="P:IslandCore.Application.QuitPolicy">
+			<summary>Modify the way the Application exits: it can exit when all windows are closed, or only when the main window is closed, or it can require an explicit call to the <c>Application.Quit</c> method to exit.</summary>
+		</member>
+		<member name="M:IslandCore.Application.Quit">
+			<summary>Let the app quit immediately.</summary>
+		</member>
+		<member name="M:IslandCore.Application.OnIslandLaunched(Windows.ApplicationModel.Activation.LaunchActivatedEventArgs)">
+			<summary>Initialize Xaml Island stuff here.</summary>
+		</member>
+		<member name="E:IslandCore.Application.AllWindowClosed">
+			<summary>This event triggers when all windows are closed.</summary>
+		</member>
+		<member name="E:IslandCore.Application.QuitCompleted">
+			<summary>This event is triggered just before the message loop ends.</summary>
+		</member>
+		<member name="M:IslandCore.Application.Quit">
+			<summary>Let the app quit immediately.</summary>
+		</member>
+		<member name="T:IslandCore.Window">
+			<summary>Window types using the Xaml Island framework.</summary>
+		</member>
+		<member name="M:IslandCore.Window.#ctor">
+			<summary>Create a new Xaml Island window instance.</summary>
+		</member>
+		<member name="M:IslandCore.Window.Activate">
+			<summary>Show and refresh the window once.</summary>
+		</member>
+		<member name="M:IslandCore.Window.Close">
+			<summary>Close the window.</summary>
+		</member>
+		<member name="M:IslandCore.Window.Show">
+			<summary>Show the window.</summary>
+		</member>
+		<member name="M:IslandCore.Window.Hide">
+			<summary>Hide the window.</summary>
+		</member>
+		<member name="P:IslandCore.Window.Title">
+			<summary>Get or set the window title.</summary>
+		</member>
+		<member name="P:IslandCore.Window.Content">
+			<summary>Gets or sets the Xaml Island content that the window will display, of type Windows.UI.Xaml.UIElement.</summary>
+		</member>
+		<member name="P:IslandCore.Window.Handle">
+			<summary>Get the window's HWND.</summary>
+		</member>
+		<member name="P:IslandCore.Window.IsVisible">
+			<summary>Indicates whether the window is visible.</summary>
+		</member>
+		<member name="P:IslandCore.Window.ExtendsContentIntoTitleBar">
+			<summary>Extend the client area to the title bar.</summary>
+		</member>
+		<member name="P:IslandCore.Window.TitleBarHeightOption">
+			<summary>The height of the title bar buttons is <c>Standard</c> by default, <c>Tall</c> means taller buttons, and <c>Collapsed</c> means the buttons are hidden.</summary>
+		</member>
+		<member name="M:IslandCore.Window.SetTitleBar(Windows.UI.Xaml.UIElement)">
+			<summary>When <c>ExtendsContentIntoTitleBar</c> is set to <c>true</c>, <c>SetTitleBar</c> only sets the actual title bar height based on the element's actual height, so the element should align with the top boundary</summary>
+		</member>
+		<member name="P:IslandCore.Window.PassthroughElements">
+			<summary>This collection defines which elements can pass through the title bar, usually as elements that need interaction rather than draging.</summary>
+		</member>
+		<member name="M:IslandCore.Window.RecomputeDragRegions">
+			<summary>Recompute the drag regions of the title bar.</summary>
+		</member>
+		<member name="P:IslandCore.Window.WindowBackdropType">
+			<summary>Set the window's backdrop property. This property passes parameters directly to the relevant DWM API and cannot change any preset settings. If you have set this property and also need to set the Xaml Island window to transparent, you can set <c>IslandCore.Helpers.XamlSourceTransparencyHelper.IsBackgroundTransparent</c> to <c>true</c>.</summary>
+		</member>
+		<member name="E:IslandCore.Window.Activated">
+			<summary>This event is triggered when the window is activated.</summary>
+		</member>
+		<member name="E:IslandCore.Window.Closing">
+			<summary>This event is triggered when the window is about to close, and it can be canceled.</summary>
+		</member>
+		<member name="E:IslandCore.Window.Closed">
+			<summary>This event is triggered after the window is closed and destroyed.</summary>
+		</member>
+		<member name="E:IslandCore.Window.SizeChanged">
+			<summary>This event is triggered when the window size changes.</summary>
+		</member>
+		<member name="T:IslandCore.Helpers.PopupHelper">
+			<summary>Some helper functions for controls that contain Popups.</summary>
+		</member>
+		
+		<member name="P:IslandCore.Helpers.PopupHelper.IsThemeAwareProperty">
+			<summary>Get the PopupHelper.IsThemeAware attached property.</summary>
+			<returns>The identifier for the PopupHelper.IsThemeAware XAML attached property.</returns>
+		</member>
+		<member name="M:IslandCore.Helpers.PopupHelper.GetIsThemeAware(Windows.UI.Xaml.DependencyObject)">
+			<summary>Get the value of the <c>PopupHelper.IsThemeAware</c> attached property for the specified DependencyObject.</summary>
+			<param name="element">The object whose property value you want to get.</param>
+			<returns>The current value of the <c>PopupHelper.IsThemeAware</c> attached property on the specified dependency object.</returns>
+		</member>
+		<member name="M:IslandCore.Helpers.PopupHelper.SetIsThemeAware(Windows.UI.Xaml.DependencyObject,System.Boolean)">
+			<summary>Set the value of the <c>PopupHelper.IsThemeAware</c> attached property for the specified DependencyObject. This value indicates whether the popup inside the control should always follow the control's own theme. Usually, this value should be set to true. It's a one-time setting, so you only need to set it to true once, and generally, you shouldn't set it to false again.</summary>
+			<param name="element">The object whose property value you want to set.</param>
+			<param name="value">Value to set.</param>
+		</member>
+		
+		<member name="P:IslandCore.Helpers.PopupHelper.PopupNameProperty">
+			<summary>Get the PopupHelper.PopupName attached property.</summary>
+			<returns>The identifier for the PopupHelper.PopupName XAML attached property.</returns>
+		</member>
+		<member name="M:IslandCore.Helpers.PopupHelper.GetPopupName(Windows.UI.Xaml.DependencyObject)">
+			<summary>Get the value of the <c>PopupHelper.PopupName</c> attached property for the specified DependencyObject.</summary>
+			<param name="element">The object whose property value you want to get.</param>
+			<returns>The current value of the <c>PopupHelper.PopupName</c> attached property on the specified dependency object.</returns>
+		</member>
+		<member name="M:IslandCore.Helpers.PopupHelper.SetPopupName(Windows.UI.Xaml.DependencyObject,System.String)">
+			<summary>Set the value of the <c>PopupHelper.PopupName</c> attached property for the specified DependencyObject. This value represents the name of the Popup inside the control's template. It contains some presets, and if you need to customize a templated control with a Popup, you can set this property.</summary>
+			<param name="element">The object whose property value you want to set.</param>
+			<param name="value">Value to set.</param>
+		</member>
+		
+		<member name="P:IslandCore.Helpers.PopupHelper.FixTeachingTipOpeningAnimationProperty">
+			<summary>Get the PopupHelper.FixTeachingTipOpeningAnimation attached property.</summary>
+			<returns>The identifier for the PopupHelper.FixTeachingTipOpeningAnimation XAML attached property.</returns>
+		</member>
+		<member name="M:IslandCore.Helpers.PopupHelper.GetFixTeachingTipOpeningAnimation(Windows.UI.Xaml.DependencyObject)">
+			<summary>Get the value of the <c>PopupHelper.FixTeachingTipOpeningAnimation</c> attached property for the specified DependencyObject.</summary>
+			<param name="element">The object whose property value you want to get.</param>
+			<returns>The current value of the <c>PopupHelper.FixTeachingTipOpeningAnimation</c> attached property on the specified dependency object.</returns>
+		</member>
+		<member name="M:IslandCore.Helpers.PopupHelper.SetFixTeachingTipOpeningAnimation(Windows.UI.Xaml.DependencyObject,System.Boolean)">
+			<summary>Set the value of the <c>PopupHelper.FixTeachingTipOpeningAnimation</c> attached property for the specified DependencyObject. This value is also a one-time value, used to fix animation and focus issues in pop-ups in Microsoft.UI.Xaml.Controls.TeachingTip. You can set this value in the TeachingTip style.</summary>
+			<param name="element">The object whose property value you want to set.</param>
+			<param name="value">Value to set.</param>
+		</member>
+
+		<member name="M:IslandCore.Helpers.PopupHelper.GetWindowFromOpenedPopup(Windows.UI.Xaml.Controls.Primitives.Popup)">
+			<summary>Get the window corresponding to a popup that’s already open.</summary>
+			<param name="openedPopup">Popup that's already open.</param>
+			<returns>The window that the popup is attached to.</returns>
+		</member>
+
+		<member name="P:IslandCore.Helpers.ToolTipHelper.IsThemeAwareProperty">
+			<summary>Get the ToolTipHelper.IsThemeAware attached property.</summary>
+			<returns>The identifier for the ToolTipHelper.IsThemeAware XAML attached property.</returns>
+		</member>
+		<member name="M:IslandCore.Helpers.ToolTipHelper.GetIsThemeAware(Windows.UI.Xaml.DependencyObject)">
+			<summary>Get the value of the <c>ToolTipHelper.IsThemeAware</c> attached property for the specified DependencyObject.</summary>
+			<param name="element">The object whose property value you want to get.</param>
+			<returns>The current value of the <c>ToolTipHelper.IsThemeAware</c> attached property on the specified dependency object.</returns>
+		</member>
+		<member name="M:IslandCore.Helpers.ToolTipHelper.SetIsThemeAware(Windows.UI.Xaml.DependencyObject,System.Boolean)">
+			<summary>Set the value of the <c>ToolTipHelper.IsThemeAware</c> attached property for the specified DependencyObject. This value is used to handle the ToolTip theme color issue, mainly for Windows 10. It doesn't exist on Windows 11, so this value will be ignored. Usually, this value should be set to true. It's a one-time setting, so you only need to set it to true once, and generally, you shouldn't set it to false again.</summary>
+			<param name="element">The object whose property value you want to set.</param>
+			<param name="value">Value to set.</param>
+		</member>
+		
+		<member name="M:IslandCore.Helpers.ToolTipHelper.SetNewDefaultToolTipStyle">
+			<summary>This function will get the DefaultToolTipStyle style and manually add a Setter to set attached properties for all ToolTips. If you prefer simplicity, you can use this function.</summary>
+		</member>
+
+		<member name="M:IslandCore.Helpers.ToolTipHelper.SetGlobalToolTipThemeProvider(Windows.UI.Xaml.FrameworkElement)">
+			<summary>Specify an element, and all the ToolTip theme colors will follow the theme color of that element.</summary>
+		</member>
+
+		<member name="P:IslandCore.Helpers.XamlSourceTransparencyHelper.IsBackgroundTransparent">
+			<summary>Gets or sets a value that specifies whether the background of all DesktopWindowXamlSource objects on the current thread is transparent.</summary>
+		</member>
+
+		<member name="P:IslandCore.Helpers.XamlSourceTransparencyHelper.IsSupportMicaBackdrop">
+			<summary>Get a value that indicates whether the system supports using a Mica background.</summary>
+		</member>
+	</members>
+</doc>

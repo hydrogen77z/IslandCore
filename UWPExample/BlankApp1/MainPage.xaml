@@ -1,0 +1,188 @@
+﻿<Page
+    x:Class="BlankApp1.MainPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:BlankApp1"
+    xmlns:island="using:IslandCore.Helpers"
+    xmlns:muxc="using:Microsoft.UI.Xaml.Controls"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d">
+
+    <Page.Resources>
+        <AcrylicBrush x:Key="PageAcrylic" BackgroundSource="HostBackdrop" TintTransitionDuration="0:0:0.5" TintOpacity="0.5" TintLuminosityOpacity="1" />
+
+        <Style x:Key="NavigationBackButtonNormalStyle" TargetType="Button">
+            <Setter Property="Background" Value="{ThemeResource NavigationViewBackButtonBackground}" />
+            <Setter Property="Foreground" Value="{ThemeResource NavigationViewItemForeground}" />
+            <Setter Property="FontFamily" Value="{ThemeResource SymbolThemeFontFamily}" />
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="Height" Value="{ThemeResource NavigationBackButtonHeight}" />
+            <Setter Property="Width" Value="{ThemeResource NavigationBackButtonWidth}" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="UseSystemFocusVisuals" Value="{StaticResource UseSystemFocusVisuals}" />
+            <Setter Property="Content" Value="&#xE72B;" />
+            <Setter Property="Margin" Value="4,2" />
+            <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid x:Name="RootGrid" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}">
+                            <VisualStateManager.VisualStateGroups>
+                                <VisualStateGroup x:Name="CommonStates">
+                                    <VisualState x:Name="Normal" />
+
+                                    <VisualState x:Name="PointerOver">
+                                        <VisualState.Setters>
+                                            <Setter Target="RootGrid.Background" Value="{ThemeResource NavigationViewButtonBackgroundPointerOver}" />
+                                            <Setter Target="Content.Foreground" Value="{ThemeResource NavigationViewButtonForegroundPointerOver}" />
+                                            <Setter Target="Content.(muxc:AnimatedIcon.State)" Value="PointerOver" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+
+                                    <VisualState x:Name="Pressed">
+                                        <VisualState.Setters>
+                                            <Setter Target="RootGrid.Background" Value="{ThemeResource NavigationViewButtonBackgroundPressed}" />
+                                            <Setter Target="Content.Foreground" Value="{ThemeResource NavigationViewButtonForegroundPressed}" />
+                                            <Setter Target="Content.(muxc:AnimatedIcon.State)" Value="Pressed" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+
+                                    <VisualState x:Name="Disabled">
+                                        <VisualState.Setters>
+                                            <Setter Target="Content.Foreground" Value="{ThemeResource NavigationViewButtonForegroundDisabled}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                </VisualStateGroup>
+                            </VisualStateManager.VisualStateGroups>
+                            <muxc:AnimatedIcon x:Name="Content" Height="16" Width="16"
+                                               AutomationProperties.AccessibilityView="Raw"
+                                               muxc:AnimatedIcon.State="Normal" MirroredWhenRightToLeft="True"
+                                               HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                               VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                               xmlns:animatedvisuals="using:Microsoft.UI.Xaml.Controls.AnimatedVisuals">
+                                <animatedvisuals:AnimatedBackVisualSource />
+                                <muxc:AnimatedIcon.FallbackIconSource>
+                                    <muxc:FontIconSource FontSize="{TemplateBinding FontSize}"
+                                                         FontFamily="{TemplateBinding FontFamily}"
+                                                         Glyph="{TemplateBinding Content}" MirroredWhenRightToLeft="True" />
+                                </muxc:AnimatedIcon.FallbackIconSource>
+                            </muxc:AnimatedIcon>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Page.Resources>
+
+    <Grid Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+        <Grid.BackgroundTransition>
+            <BrushTransition  />
+        </Grid.BackgroundTransition>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <!--<Grid.Resources>
+            <Style TargetType="ComboBox" BasedOn="{StaticResource DefaultComboBoxStyle}">
+                <Setter Property="island:PopupHelper.IsThemeAware" Value="True" />
+            </Style>
+        </Grid.Resources>-->
+
+        <Grid x:Name="MainTitleBar" Height="48" Canvas.ZIndex="1">
+            <!--<Button x:Name="BackButton" Style="{StaticResource NavigationBackButtonNormalStyle}" Margin="4,0,0,0" />-->
+            <AutoSuggestBox x:Name="SuggestBox" Width="300" GotFocus="SuggestBox_GotFocus"
+                            VerticalAlignment="Center" HorizontalAlignment="Center" PlaceholderText="Search" />
+        </Grid>
+
+        <muxc:NavigationView Grid.Row="1"
+                             x:Name="RootNavigation"
+                             IsBackButtonVisible="Visible"
+                             IsBackEnabled="True">
+            <muxc:NavigationView.AutoSuggestBox>
+                <AutoSuggestBox PlaceholderText="Search..." />
+            </muxc:NavigationView.AutoSuggestBox>
+            <muxc:NavigationView.MenuItems>
+                <muxc:NavigationViewItem Icon="Home" Content="Navigation Item 1" />
+                <muxc:NavigationViewItem Icon="Accept" Content="Navigation Item 2" />
+                <muxc:NavigationViewItem Icon="Account" Content="Navigation Item 3" />
+                <muxc:NavigationViewItem Icon="Back" Content="Navigation Item 4" />
+                <muxc:NavigationViewItem Icon="Go" Content="Navigation Item 5" />
+            </muxc:NavigationView.MenuItems>
+
+            <StackPanel Spacing="8" VerticalAlignment="Center" HorizontalAlignment="Center">
+                <Button x:Name="ToolTipButton" Content="Options" ToolTipService.ToolTip="Options Button" island:ToolTipHelper.IsThemeAware="True" HorizontalAlignment="Stretch" Click="Button_Click_2">
+                    <Button.Flyout>
+                        <MenuFlyout>
+                            <MenuFlyoutItem Text="Reset"/>
+                            <MenuFlyoutSeparator/>
+                            <ToggleMenuFlyoutItem Text="Repeat" IsChecked="True"/>
+                            <ToggleMenuFlyoutItem Text="Shuffle" IsChecked="True"/>
+                        </MenuFlyout>
+                    </Button.Flyout>
+                </Button>
+
+                <Button x:Uid="Click" Click="Button_Click" HorizontalAlignment="Stretch" Style="{StaticResource AccentButtonStyle}" />
+
+                <ComboBox HorizontalAlignment="Stretch" PlaceholderText="Test Button" VerticalAlignment="Center" island:PopupHelper.IsThemeAware="True">
+                    <ComboBoxItem Content="Combo Item 1" />
+                    <ComboBoxItem Content="Combo Item 2" />
+                    <ComboBoxItem Content="Combo Item 3" />
+                </ComboBox>
+
+                <ComboBox x:Name="ThemeComboBox" HorizontalAlignment="Stretch" SelectionChanged="ComboBox_SelectionChanged" island:PopupHelper.IsThemeAware="True">
+                    <ComboBoxItem Content="Default" IsSelected="True" />
+                    <ComboBoxItem Content="Light" />
+                    <ComboBoxItem Content="Dark" />
+                </ComboBox>
+
+                <Button Content="Test" HorizontalAlignment="Stretch">
+                    <Button.Flyout>
+                        <Flyout>
+                            <TextBlock Text="Flyout Control" />
+                        </Flyout>
+                    </Button.Flyout>
+                </Button>
+
+                <Button x:Name="TestButton" Click="Button_Click_1" Content="Create MainPage" Width="240" />
+
+                <ToggleSwitch x:Name="ExtendToggleSwitch" OnContent="Extended" OffContent="System" Toggled="ExtendToggleSwitch_Toggled" />
+
+                <CommandBar Background="Transparent" IsOpen="False" DefaultLabelPosition="Right" island:PopupHelper.IsThemeAware="True">
+                    <AppBarButton Icon="Add" Label="Add"/>
+                    <AppBarButton Icon="Edit" Label="Edit"/>
+                    <AppBarButton Icon="Share" Label="Share"/>
+                    <CommandBar.SecondaryCommands>
+                        <AppBarButton Icon="Setting" Label="Settings">
+                            <AppBarButton.KeyboardAccelerators>
+                                <KeyboardAccelerator Modifiers="Control" Key="I" />
+                            </AppBarButton.KeyboardAccelerators>
+                        </AppBarButton>
+                    </CommandBar.SecondaryCommands>
+                </CommandBar>
+
+                <muxc:NumberBox Header="Enter an integer:"
+                                Value="1"
+                                Foreground="{ThemeResource TextControlForeground}"
+                                SpinButtonPlacementMode="Compact"
+                                SmallChange="10"
+                                LargeChange="100"
+                                island:PopupHelper.IsThemeAware="True" />
+
+                <AutoSuggestBox PlaceholderText="PlaceholderText" island:PopupHelper.IsThemeAware="True">
+                    <AutoSuggestBox.Items>
+                        <x:String>Result 1</x:String>
+                        <x:String>Result 2</x:String>
+                        <x:String>Result 3</x:String>
+                        <x:String>Result 4</x:String>
+                    </AutoSuggestBox.Items>
+                </AutoSuggestBox>
+
+                <muxc:TeachingTip x:Name="Tips" island:PopupHelper.FixTeachingTipOpeningAnimation="True" Closed="Tips_Closing">
+                    <TextBlock Text="Teaching Tip" />
+                </muxc:TeachingTip>
+            </StackPanel>
+        </muxc:NavigationView>
+    </Grid>
+</Page>

@@ -1,0 +1,13 @@
+namespace IslandCore.Helpers
+{
+	static runtimeclass ToolTipHelper
+	{
+		static Windows.UI.Xaml.DependencyProperty IsThemeAwareProperty{ get; };
+
+		static Boolean GetIsThemeAware(Windows.UI.Xaml.DependencyObject element);
+		static void SetIsThemeAware(Windows.UI.Xaml.DependencyObject element, Boolean value);
+
+		static void SetNewDefaultToolTipStyle();
+		static void SetGlobalToolTipThemeProvider(Windows.UI.Xaml.FrameworkElement element);
+	}
+}

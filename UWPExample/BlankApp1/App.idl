@@ -1,0 +1,7 @@
+namespace BlankApp1
+{
+	[default_interface]
+	runtimeclass App : IslandCore.Application
+	{
+	}
+}

@@ -1,0 +1,51 @@
+<Solution>
+  <Configurations>
+    <Platform Name="arm64" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/Solution Items/" />
+  <Folder Name="/Solution Items/build/">
+    <File Path="build/IslandCore.Cpp.targets" />
+    <File Path="build/IslandCore.CSharp.targets" />
+    <File Path="build/IslandCore.props" />
+    <File Path="build/IslandCore.targets" />
+  </Folder>
+  <Folder Name="/Solution Items/docs/">
+    <File Path="docs/IslandCore.xml" />
+    <File Path="docs/readme.md" />
+    <File Path="docs/XamlIslandNotes.md" />
+  </Folder>
+  <Folder Name="/Solution Items/tools/">
+    <File Path="tools/make_nuget.ps1" />
+  </Folder>
+  <Folder Name="/UWPExample/">
+    <Project Path="UWPExample/App1/App1.csproj" Id="33333243-796f-4014-aac4-99c31c20ca65">
+      <Platform Solution="*|arm64" Project="arm64" />
+      <Platform Solution="*|x64" Project="x64" />
+      <Platform Solution="*|x86" Project="x86" />
+      <Deploy />
+    </Project>
+    <Project Path="UWPExample/BlankApp1/BlankApp1.vcxproj" Id="85eabf38-2a34-4a6d-8fad-15df4abd77aa">
+      <Platform Solution="*|arm64" Project="ARM64" />
+    </Project>
+  </Folder>
+  <Project Path="IslandCore.Projection/IslandCore.Projection.csproj" Id="e236f35f-d1d3-4174-a436-2167e03aa15f">
+    <Platform Solution="*|arm64" Project="arm64" />
+    <Platform Solution="*|x64" Project="x64" />
+    <Platform Solution="*|x86" Project="x86" />
+  </Project>
+  <Project Path="IslandCore/IslandCore.vcxproj" Id="909be902-c644-4e3d-b5b5-964f93cf56c5">
+    <Platform Solution="*|arm64" Project="ARM64" />
+  </Project>
+  <Project Path="NewIslandCpp/NewIslandCpp.vcxproj" Id="85c1595c-a476-4e75-8158-6e8a5dc96cb7">
+    <Platform Solution="*|arm64" Project="ARM64" />
+    <Deploy />
+  </Project>
+  <Project Path="NewIslandCS/NewIslandCS.csproj" Id="fe36134e-3917-4749-96e8-bd6c4a4b1ca0">
+    <Platform Solution="*|arm64" Project="arm64" />
+    <Platform Solution="*|x64" Project="x64" />
+    <Platform Solution="*|x86" Project="x86" />
+    <Deploy />
+  </Project>
+</Solution>

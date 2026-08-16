@@ -1,0 +1,84 @@
+namespace IslandCore
+{
+	enum TitleBarHeightOption
+	{
+		Standard,
+		Tall,
+		Collapsed,
+	};
+
+	enum WindowBackdropType
+	{
+		Auto,
+		None,
+		Mica,
+		Acrylic,
+		MicaAlt,
+	};
+	
+	enum WindowActivationState
+	{
+		Deactivated,
+		CodeActivated,
+		PointerActivated,
+	};
+
+	runtimeclass WindowActivatedEventArgs
+	{
+		WindowActivationState WindowActivationState{ get; };
+	};
+
+	runtimeclass WindowClosingEventArgs
+	{
+		Boolean Cancel;
+	};
+
+	runtimeclass WindowSizeChangedEventArgs
+	{
+		Windows.Foundation.Size Size{ get; };
+		Int32 Width{ get; };
+		Int32 Height{ get; };
+	}
+
+	[contentproperty("Content")]
+	unsealed runtimeclass Window
+	{
+		Window();
+
+		void Activate();
+		void Close();
+		void Show();
+		void Hide();
+
+		Double MinWidth;
+		Double MinHeight;
+		Double MaxWidth;
+		Double MaxHeight;
+
+		String Title;
+		Windows.UI.Xaml.UIElement Content;
+
+		Windows.UI.WindowId Handle{ get; };
+		Windows.Graphics.SizeInt32 Size{ get; };
+		Windows.Graphics.RectInt32 Bounds{ get; };
+		Boolean IsVisible{ get; };
+
+		Boolean ExtendsContentIntoTitleBar;
+		TitleBarHeightOption TitleBarHeightOption;
+
+		void SetTitleBar(Windows.UI.Xaml.UIElement titleBar);
+		Windows.Foundation.Collections.IVector<Windows.UI.Xaml.UIElement> PassthroughElements{ get; };
+		void RecomputeDragRegions();
+
+		WindowBackdropType WindowBackdropType;
+
+		void Move(Int32 x, Int32 y);
+		void Resize(Int32 width, Int32 height);
+		void SetPosition(Int32 x, Int32 y, Int32 width, Int32 height);
+
+		event Windows.Foundation.TypedEventHandler<Window, WindowActivatedEventArgs> Activated;
+		event Windows.Foundation.TypedEventHandler<Window, WindowClosingEventArgs> Closing;
+		event Windows.Foundation.TypedEventHandler<Window, Object> Closed;
+		event Windows.Foundation.TypedEventHandler<Window, WindowSizeChangedEventArgs> SizeChanged;
+	}
+}

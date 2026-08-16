@@ -1,0 +1,350 @@
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+    <UsingTask TaskName="ExtractWinUIRuntimeComponent" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+        <ParameterGroup>
+            <WinUIProjectionDll Required="true" />
+            <IntDir Required="true" />
+            <Platform Required="true" />
+
+            <WinUIDllPath Output="true" />
+            <WinUIPriPath Output="true" />
+        </ParameterGroup>
+        <Task>
+            <Using Namespace="System" />
+            <Using Namespace="System.IO" />
+            <Using Namespace="System.IO.Compression" />
+            <Using Namespace="System.Diagnostics" />
+            <Using Namespace="System.Linq" />
+            <Using Namespace="System.Threading" />
+            <Using Namespace="System.Xml.Linq" />
+            <Code Type="Fragment" Language="cs">
+                <![CDATA[	
+int winuiPdkDirIndex = WinUIProjectionDll.LastIndexOf("\\lib\\", WinUIProjectionDll.Length - 1);
+
+string winuiPkgDir = WinUIProjectionDll.Substring(0, winuiPdkDirIndex);
+string winuiPkgId = winuiPkgDir.Substring(winuiPkgDir.LastIndexOf('\\') + 1);
+bool isWinUIPrerelease = winuiPkgId.Contains("prerelease");
+
+string extractedDir = Path.GetFullPath($"{IntDir}extracted\\");
+
+Log.LogMessage(MessageImportance.High, $"Extracted Directory: {extractedDir}");
+
+Directory.CreateDirectory(extractedDir);
+Directory.SetCurrentDirectory(extractedDir);
+
+WinUIDllPath = extractedDir + "Microsoft.UI.Xaml.dll";
+WinUIPriPath = extractedDir + "Microsoft.UI.Xaml.pri";
+
+bool needExtract() {
+    if (!File.Exists("version.txt")) {
+        return true;
+    }
+    
+    if (File.ReadAllText("version.txt") != winuiPkgId)
+    {
+        return true;
+    }
+    
+    foreach (string path in new string[] {"Microsoft.UI.Xaml.dll", "Microsoft.UI.Xaml.pri"}) {
+        if (!File.Exists(path)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+if (!needExtract())
+{
+    Log.LogMessage(MessageImportance.High, $"WinUI Runtime Component already extracted, skip.");
+    return true;
+}
+
+if (isWinUIPrerelease) {
+    // 预发行版直接复制 dll 和 pri
+    File.Copy($"{winuiPkgDir}\\runtimes\\win-{Platform}\\native\\Microsoft.UI.Xaml.dll", WinUIDllPath, true);
+    File.Copy($"{winuiPkgDir}\\runtimes\\win-{Platform}\\native\\Microsoft.UI.Xaml.pri", WinUIPriPath, true);
+} else {
+    // 从 appx 中提取出 dll 和 pri
+    string appxPath = Directory.GetFiles($"{winuiPkgDir}\\tools\\AppX\\{Platform}\\Release\\", "*.appx")[0];
+    using (ZipArchive appx = ZipFile.OpenRead(appxPath)) {
+        appx.GetEntry("Microsoft.UI.Xaml.dll").ExtractToFile("Microsoft.UI.Xaml.dll", true);
+        Log.LogMessage(MessageImportance.High, $"Extracted File: appxPath -> {WinUIDllPath}");
+        
+        appx.GetEntry("resources.pri").ExtractToFile("Microsoft.UI.Xaml.pri", true);
+        Log.LogMessage(MessageImportance.High, $"Extracted File: appxPath -> {WinUIPriPath}");
+    }
+}
+
+File.WriteAllText("version.txt", winuiPkgId);
+
+///////////////////////////////////////////////////////////////////
+//
+// 修剪 resources.pri
+// 参考自 https://github.com/microsoft/microsoft-ui-xaml/pull/4400
+//
+///////////////////////////////////////////////////////////////////
+
+// 获取最新的 Windows SDK 目录
+string programFilesX86Path = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+string windowsSdkDir = Directory.GetDirectories(Path.Combine(programFilesX86Path, "Windows Kits\\10\\bin"))
+    .OrderByDescending(dir => dir)
+    .FirstOrDefault(dir => dir.Contains("10."));
+if (windowsSdkDir == null) {
+    throw new Exception("未找到 Windows SDK");
+}
+
+string makepriPath = Path.Combine(windowsSdkDir, $"{Platform}\\makepri.exe");
+if (!File.Exists(makepriPath)) {
+    throw new Exception("未找到 makepri");
+}
+
+Log.LogMessage(MessageImportance.High, $"Pri Path: {makepriPath}");
+
+void RunProcess(string arguments, string errorMsg) {
+    Process process = Process.Start(new ProcessStartInfo {
+        FileName = makepriPath,
+        Arguments = arguments,
+        WorkingDirectory = extractedDir,
+        UseShellExecute = false
+    });
+    process.WaitForExit();
+
+    if (process.ExitCode != 0) {
+        throw new Exception(errorMsg);
+    }
+}
+
+// 将 pri 转储为 xml
+RunProcess("dump /if Microsoft.UI.Xaml.pri /dt detailed /o", "Dump pri Failed.");
+
+Log.LogMessage(MessageImportance.High, $"Dump Pri File: {WinUIPriPath} -> resources.pri.xml");
+
+FileInfo info = new FileInfo("resources.pri.xml");
+long oldSize = info.Length;
+
+// 加载并解析 resources.pri.xml
+string dumpFileName = "resources.pri.xml";
+XDocument xmlDocument = XDocument.Load(dumpFileName);
+
+Log.LogMessage(MessageImportance.High, $"Trimming Pri File {dumpFileName}...");
+
+// 删除冗余资源
+foreach (var resourceNode in xmlDocument.Descendants("NamedResource")) {
+    string name = resourceNode.Attribute("name")?.Value;
+    if (name == null || !name.EndsWith(".xbf")) {
+        continue;
+    }
+
+    // 我们仅需 19h1 和 21h1 的资源，分别用于 Win10 和 Win11。
+    // 小写 compact 仅存在于预发行版 WinUI 的资源中。
+    foreach (var key in new[] { "compact", "Compact", "v1", "rs2", "rs3", "rs4", "rs5" }) {
+        if (name.Contains(key)) {
+            var base64Value = resourceNode.Descendants("Base64Value").FirstOrDefault();
+            if (base64Value != null) {
+                // 将文件内容替换为一个空格（Base64 为 "IA=="）
+                base64Value.Value = "IA==";
+            }
+            break;
+        }
+    }
+}
+
+xmlDocument.Save(dumpFileName);
+
+FileInfo newInfo = new FileInfo("resources.pri.xml");
+long newSize = newInfo.Length;
+
+Log.LogMessage(MessageImportance.High, $"Pri File {dumpFileName} Trimmed: {oldSize / 1024}KB -> {newSize / 1024}KB.");
+
+// 创建 priconfig.xml
+string configFileName = "priconfig.xml";
+string priconfigContent = @"<?xml version=""1.0"" encoding=""UTF-8"" standalone=""yes""?>
+<resources targetOsVersion=""10.0.0"" majorVersion=""1"">
+  <packaging>
+    <autoResourcePackage qualifier=""Scale"" />
+    <autoResourcePackage qualifier=""DXFeatureLevel"" />
+  </packaging>
+  <index startIndexAt=""" + dumpFileName + @""" root="""">
+    <default>
+      <qualifier name=""Language"" value=""en-US"" />
+      <qualifier name=""Contrast"" value=""standard"" />
+      <qualifier name=""Scale"" value=""200"" />
+      <qualifier name=""HomeRegion"" value=""001"" />
+      <qualifier name=""TargetSize"" value=""256"" />
+      <qualifier name=""LayoutDirection"" value=""LTR"" />
+      <qualifier name=""DXFeatureLevel"" value=""DX9"" />
+      <qualifier name=""Configuration"" value="""" />
+      <qualifier name=""AlternateForm"" value="""" />
+      <qualifier name=""Platform"" value=""UAP"" />
+    </default>
+    <indexer-config type=""priinfo"" emitStrings=""true"" emitPaths=""true"" emitEmbeddedData=""true"" />
+  </index>
+</resources>";
+File.WriteAllText(configFileName, priconfigContent, Encoding.UTF8);
+
+// 将 xml 重新封装成 pri
+RunProcess("new /pr . /of Microsoft.UI.Xaml.pri /cf " + configFileName + " /in Microsoft.UI.Xaml /o", "Pack pri failed.");
+Log.LogMessage(MessageImportance.High, $"Repack Pri File: resources.pri.xml -> {WinUIPriPath}");
+
+// 删除临时文件
+File.Delete(dumpFileName);
+File.Delete(configFileName);
+
+return true;
+      ]]>
+            </Code>
+        </Task>
+    </UsingTask>
+    <UsingTask TaskName="OverrideDefaultMainMethodTask" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+        <ParameterGroup>
+            <MainFileDirectory Required="true" />
+        </ParameterGroup>
+        <Task>
+            <Using Namespace="System" />
+            <Using Namespace="System.IO" />
+            <Using Namespace="System.Runtime" />
+            <Using Namespace="System.IO.Compression" />
+            <Using Namespace="System.Diagnostics" />
+            <Using Namespace="System.Linq" />
+            <Using Namespace="System.Threading" />
+            <Using Namespace="System.Text.RegularExpressions" />
+            <Code Type="Fragment" Language="cs">
+                <![CDATA[	
+var mainFile = Path.GetFullPath(MainFileDirectory) + "App.g.i.cs";
+
+if (!File.Exists(mainFile))
+{
+    Log.LogMessage(MessageImportance.High, $"File not found {mainFile}");
+    return true;
+}
+
+var oldContent = File.ReadAllText(mainFile);
+
+var pattern = """#if !DISABLE_XAML_GENERATED_MAIN\s*(.*?)\[(.+?)\](.*?)\s*#endif""";
+
+var replacement = """
+#if !DISABLE_XAML_GENERATED_MAIN
+    /// <summary>
+    /// Program class
+    /// </summary>
+    public static class Program
+    {
+        [$2]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.STAThread]
+        // IslandCore: Override the default main method and use a message loop instead of the Application.Start method.
+        static int Main(string[] args)
+        {
+            var app = new App();
+            return app.RunMessageLoop();
+        }
+    }
+#endif
+""";
+
+var newContent = Regex.Replace(oldContent, pattern, replacement, RegexOptions.Singleline);
+
+File.WriteAllText(mainFile, newContent);
+Log.LogMessage(MessageImportance.High, $"Override default Main method -> {mainFile}.");
+      ]]>
+            </Code>
+        </Task>
+    </UsingTask>
+
+    <!-- resources.pri 中 App.xbf 必须是 Files 的根节点，否则程序将无法运行 -->
+    <!-- https://github.com/microsoft/terminal/blob/a2bb3136bb52c253060aa281396dbd12316b33a6/src/cascadia/TerminalApp/TerminalAppLib.vcxproj#L458 -->
+    <Target Name="PlaceAppXbfAtRootOfResourceTree" AfterTargets="GetPackagingOutputs" Condition="'$(IsPackaged)' != 'true'">
+        <ItemGroup>
+            <_RelocatedAppXamlData Include="@(PackagingOutputs)" Condition="'%(Filename)' == 'App' and ('%(Extension)' == '.xaml' or '%(Extension)' == '.xbf')" />
+            <PackagingOutputs Remove="@(_RelocatedAppXamlData)" />
+            <PackagingOutputs Include="@(_RelocatedAppXamlData)">
+                <TargetPath>%(Filename)%(Extension)</TargetPath>
+            </PackagingOutputs>
+        </ItemGroup>
+    </Target>
+
+    <!-- 将引用的 PRI 合并进 resources.pri -->
+    <Target Name="ComputeInputPriFiles" BeforeTargets="_GenerateProjectPriConfigurationFiles" Condition="'$(IsPackaged)' != 'true'">
+        <ItemGroup>
+            <_PriFile Include="@(PackagingOutputs)" Condition="'%(Extension)' == '.pri' And ('%(Filename)%(Extension)' != '$(ProjectPriFileName)')" />
+        </ItemGroup>
+    </Target>
+    
+    <!-- AOT publish 时将 PRI 拷贝到发布目录 -->
+    <Target Name="IncludePriInPublish" AfterTargets="CopyNativeBinary" Condition="'$(IsPackaged)' != 'true'">
+        <ItemGroup>
+            <_UwpPriFiles Include="$(OutputPath)*.pri" />
+        </ItemGroup>
+        <Copy SourceFiles="@(_UwpPriFiles)" DestinationFolder="$(PublishDir)" SkipUnchangedFiles="true" />
+    </Target>
+
+    <!-- 复制 Microsoft.UI.Xaml.dll 到Native AOT发布目录 -->
+    <Target Name="CopyWinUIComponentToPublishDir" AfterTargets="CopyNativeBinary" Condition="'$(IsPackaged)' != 'true'">
+        <Copy SourceFiles="$(OutputPath)Microsoft.UI.Xaml.dll" DestinationFolder="$(PublishDir)" SkipUnchangedFiles="true"
+              Condition="Exists('$(OutputPath)Microsoft.UI.Xaml.dll')"/>
+    </Target>
+
+    <!-- 处理 WinUI 的组件，从中提取dll，合并PRI -->
+    <Target Name="ProcessWinUIComponent" Condition="'$(DesignTimeBuild)' != 'true' And '$(IsPackaged)' != 'true'" AfterTargets="ResolveAssemblyReferences">
+        <ItemGroup>
+            <_WinUIProjectionDll Include="@(ReferencePath)" Condition="'%(Filename)%(Extension)' == 'Microsoft.UI.Xaml.Projection.dll'" />
+            <!-- 移除WebView2 -->
+            <_WebView2Files Include="@(ReferenceCopyLocalPaths)" Condition="'%(Filename)%(Extension)' == 'Microsoft.Web.WebView2.Core.dll'" />
+            <_WebView2Files Include="@(ReferenceCopyLocalPaths)" Condition="'%(Filename)%(Extension)' == 'Microsoft.Web.WebView2.Core.Projection.dll'" />
+            <_WebView2Files Include="@(ReferenceCopyLocalPaths)" Condition="'%(Filename)%(Extension)' == 'WebView2Loader.dll'" />
+            <ReferenceCopyLocalPaths Remove="@(_WebView2Files)" Condition="'$(RemoveWebView2Component)' == 'true'" />
+        </ItemGroup>
+        <PropertyGroup>
+            <WebView2NeverCopyLoaderDllToOutputDirectory>$(RemoveWebView2Component)</WebView2NeverCopyLoaderDllToOutputDirectory>
+        </PropertyGroup>
+
+        <ExtractWinUIRuntimeComponent Condition="@(_WinUIProjectionDll) != ''" WinUIProjectionDll="@(_WinUIProjectionDll)" IntDir="$(IntermediateOutputPath)" Platform="$(Platform)">
+            <Output TaskParameter="WinUIDllPath" PropertyName="WinUIDllPath" />
+            <Output TaskParameter="WinUIPriPath" PropertyName="WinUIPriPath" />
+        </ExtractWinUIRuntimeComponent>
+
+        <ItemGroup Condition="@(_WinUIProjectionDll) != ''">
+            <_PriFile Include="$(WinUIPriPath)"
+                      Condition="Exists('$(WinUIPriPath)')" />
+
+            <!-- 将 Microsoft.UI.Xaml.dll 复制到输出文件夹 -->
+            <ReferenceCopyLocalPaths Include="$(WinUIDllPath)" />
+        </ItemGroup>
+    </Target>
+
+    <!-- 移除输出目录下的 Xbf Xaml 文件 -->
+    <Target Name="RemoveXamlAndXbfFilesFromLocalCopy" AfterTargets="AddProcessedXamlFilesToCopyLocal" Condition="'$(IsPackaged)' != 'true'">
+        <ItemGroup>
+            <_XamlFileItemsToRemoveFromAllChild Include="@(_AllChildProjectItemsWithTargetPath)" Condition="'%(Extension)' == '.xaml' or '%(Extension)' == '.xbf'">
+                <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+            </_XamlFileItemsToRemoveFromAllChild>
+
+            <_AllChildProjectItemsWithTargetPath Remove="@(_XamlFileItemsToRemoveFromAllChild)" />
+            <_AllChildProjectItemsWithTargetPath Include="@(_XamlFileItemsToRemoveFromAllChild)" />
+        </ItemGroup>
+    </Target>
+
+    <!-- 从包中删除 WinUI 引入的噪音图片，这张图片用于 AcrylicBrush，可以安全删除 -->
+    <Target Name="RemoveWinUIAssets" AfterTargets="AddPriPayloadFilesToCopyToOutputDirectoryItems">
+        <ItemGroup>
+            <_AllChildProjectItemsWithTargetPath Remove="@(_AllChildProjectItemsWithTargetPath)" Condition="$([System.String]::new('%(TargetPath)').StartsWith('Microsoft.UI.Xaml\'))" />
+        </ItemGroup>
+        <Message Importance="high" Text="Remove WinUI Noise Assets PNG." />
+    </Target>
+    
+    <!-- 打包配置下并且使用预发行版 WinUI 时删除噪音图片-->
+    <Target Name="RemoveWinUIAssetsFromPackage" Condition="'$(IsPackaged)' == 'true'" AfterTargets="_ExpandPriFiles">
+        <ItemGroup>
+            <_ExpandedPriPayload Remove="@(_ExpandedPriPayload)" Condition="$([System.String]::new('%(TargetPath)').StartsWith('Microsoft.UI.Xaml\'))" />
+        </ItemGroup>
+    </Target>
+
+    <!-- 覆盖默认的 Main 方法 -->
+    <Target Name="OverrideDefaultMainMethod" AfterTargets="MarkupCompilePass2">
+        <OverrideDefaultMainMethodTask MainFileDirectory="$(IntermediateOutputPath)" />
+    </Target>
+
+    <!--<Target Name="CopyIslandCoreRuntimeComponent" AfterTargets="Build" Condition="'$(_IslandCoreCopyLocalFiles)' != ''">
+        <Copy SourceFiles="$(_IslandCoreCopyLocalFiles)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+    </Target>-->
+</Project>

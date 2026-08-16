@@ -1,0 +1,23 @@
+import "Window.idl";
+
+namespace IslandCore.Helpers
+{
+	static runtimeclass PopupHelper
+	{
+		static Windows.UI.Xaml.DependencyProperty IsThemeAwareProperty{ get; };
+		static Windows.UI.Xaml.DependencyProperty PopupNameProperty{ get; };
+
+		static Windows.UI.Xaml.DependencyProperty FixTeachingTipOpeningAnimationProperty{ get; };
+
+		static Boolean GetIsThemeAware(Windows.UI.Xaml.DependencyObject element);
+		static void SetIsThemeAware(Windows.UI.Xaml.DependencyObject element, Boolean value);
+
+		static String GetPopupName(Windows.UI.Xaml.DependencyObject element);
+		static void SetPopupName(Windows.UI.Xaml.DependencyObject element, String value);
+
+		static Boolean GetFixTeachingTipOpeningAnimation(Windows.UI.Xaml.DependencyObject element);
+		static void SetFixTeachingTipOpeningAnimation(Windows.UI.Xaml.DependencyObject element, Boolean value);
+
+		static IslandCore.Window GetWindowFromOpenedPopup(Windows.UI.Xaml.Controls.Primitives.Popup openedPopup);
+	}
+}

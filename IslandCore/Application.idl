@@ -1,0 +1,45 @@
+import "Window.idl";
+
+namespace IslandCore
+{
+	enum QuitPolicy
+	{
+		OnMainWindowClosed,
+		OnAllWindowsClosed,
+		OnExplicitQuit,
+	};
+	
+	runtimeclass ApplicationAllWindowClosedEventArgs
+	{
+		Window LastClosedWindow{ get; };
+	};
+
+	runtimeclass ApplicationQuitCompletedEventArgs
+	{
+		Int32 ExitCode;
+	};
+
+	unsealed runtimeclass Application : Windows.UI.Xaml.Application
+	{
+		protected Application();
+
+		/// <summary>
+		/// You need to call this method in the constructor to initialize it.
+		/// </summary>
+		protected void InitializeXamlManager();
+
+		Int32 RunMessageLoop();
+
+		static Application Current{ get; };
+		Window MainWindow;
+		Windows.Foundation.Collections.IVectorView<Window> Windows{ get; };
+
+		QuitPolicy QuitPolicy;
+		void Quit();
+
+		overridable void OnIslandLaunched(Windows.ApplicationModel.Activation.LaunchActivatedEventArgs e);
+
+		event Windows.Foundation.EventHandler<ApplicationAllWindowClosedEventArgs> AllWindowClosed;
+		event Windows.Foundation.EventHandler<ApplicationQuitCompletedEventArgs> QuitCompleted;
+	};
+}
