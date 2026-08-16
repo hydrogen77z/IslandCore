@@ -23,6 +23,7 @@
     <File Path="tools/make_nuget.ps1" />
   </Folder>
   <Folder Name="/UWPExample/">
+    <File Path="UWPExample/README.md" />
     <Project Path="UWPExample/App1/App1.csproj" Id="33333243-796f-4014-aac4-99c31c20ca65">
       <Platform Solution="*|arm64" Project="arm64" />
       <Platform Solution="*|x64" Project="x64" />
