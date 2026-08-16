@@ -17,7 +17,7 @@
   <Folder Name="/Solution Items/docs/">
     <File Path="docs/IslandCore.xml" />
     <File Path="docs/readme.md" />
-    <File Path="docs/XamlIslandNotes.md" />
+    <File Path="docs/XamlIslandNotes.cn.md" />
   </Folder>
   <Folder Name="/Solution Items/tools/">
     <File Path="tools/make_nuget.ps1" />
