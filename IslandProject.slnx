@@ -6,6 +6,7 @@
   </Configurations>
   <Folder Name="/Solution Items/">
     <File Path="LICENSE.txt" />
+    <File Path="publish.yml" />
     <File Path="README.md" />
   </Folder>
   <Folder Name="/Solution Items/build/">
