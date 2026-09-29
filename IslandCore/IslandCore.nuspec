@@ -1,41 +1,41 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <package>
-	<metadata>
-		<id>IslandCore</id>
-		<version>1.0.0</version>
-		<title>IslandCore</title>
-		<authors>hydrogen77z</authors>
-		<license type="expression">MIT</license>
-		<description>C++/WinRT Component for Xaml Islands app</description>
-		<tags>Xaml-Island UWP Windows WinRT C++/WinRT C#</tags>
-		<readme>readme.md</readme>
-		<dependencies>
-			<group targetFramework="uap10.0" />
-			<group targetFramework="net10.0-windows10.0.26100" />
-		</dependencies>
-	</metadata>
-	<files>
-		<!-- BasePath 为解决方案目录 -->
-		<!-- MSBuild props/targets 自动化步骤 -->
-		<file src="build\IslandCore.props" target="build\IslandCore.props" />
-		<file src="build\IslandCore.targets" target="build\IslandCore.targets" />
-		<file src="build\IslandCore.Cpp.targets" target="build\IslandCore.Cpp.targets" />
-		<file src="build\IslandCore.CSharp.targets" target="build\IslandCore.CSharp.targets" />
+    <metadata>
+        <id>IslandCore</id>
+        <version>1.0.1</version>
+        <title>IslandCore</title>
+        <authors>hydrogen77z</authors>
+        <license type="expression">MIT</license>
+        <description>C++/WinRT Component for Xaml Islands app</description>
+        <tags>Xaml-Island UWP Windows WinRT C++/WinRT C#</tags>
+        <readme>readme.md</readme>
+        <dependencies>
+            <group targetFramework="uap10.0" />
+            <group targetFramework="net10.0-windows10.0.26100" />
+        </dependencies>
+    </metadata>
+    <files>
+        <!-- BasePath 为解决方案目录 -->
+        <!-- MSBuild props/targets 自动化步骤 -->
+        <file src="build\IslandCore.props" target="build\IslandCore.props" />
+        <file src="build\IslandCore.targets" target="build\IslandCore.targets" />
+        <file src="build\IslandCore.Cpp.targets" target="build\IslandCore.Cpp.targets" />
+        <file src="build\IslandCore.CSharp.targets" target="build\IslandCore.CSharp.targets" />
 
-		<!-- WinRT 元数据（WinMD）——用于 C++/WinRT 生成 -->
-		<file src="x64\Release\IslandCore\IslandCore.winmd" target="lib\uap10.0\IslandCore.winmd" />
-		<file src="docs\IslandCore.xml" target="lib\uap10.0\IslandCore.xml" />
+        <!-- WinRT 元数据（WinMD）——用于 C++/WinRT 生成 -->
+        <file src="x64\Release\IslandCore\IslandCore.winmd" target="lib\uap10.0\IslandCore.winmd" />
+        <file src="docs\IslandCore.xml" target="lib\uap10.0\IslandCore.xml" />
 
-		<!-- 平台相关的本地实现（按需添加 win-x64 / win-x86） -->
-		<file src="IslandCore.Projection\bin\x64\Release\net10.0-windows10.0.26100.0\IslandCore.dll" target="runtimes-framework\win-x64\native\IslandCore.dll" />
-		<file src="IslandCore.Projection\bin\x86\Release\net10.0-windows10.0.26100.0\IslandCore.dll" target="runtimes-framework\win-x86\native\IslandCore.dll" />
-		
-		<!-- C# 投影文件 -->
-		<file src="IslandCore.Projection\bin\x64\Release\net10.0-windows10.0.26100.0\IslandCore.Projection.dll" target="lib\net10.0-windows10.0.26100.0\x64\IslandCore.Projection.dll" />
-		<file src="IslandCore.Projection\bin\x86\Release\net10.0-windows10.0.26100.0\IslandCore.Projection.dll" target="lib\net10.0-windows10.0.26100.0\x86\IslandCore.Projection.dll" />
-		
-		<file src="docs\readme.md" target="readme.md" />
-		<file src="docs\IslandCore.xml" target="lib\net10.0-windows10.0.26100.0\x64\IslandCore.Projection.xml" />
-		<file src="docs\IslandCore.xml" target="lib\net10.0-windows10.0.26100.0\x86\IslandCore.Projection.xml" />
-	</files>
+        <!-- 平台相关的本地实现（按需添加 win-x64 / win-x86） -->
+        <file src="IslandCore.Projection\bin\x64\Release\net10.0-windows10.0.26100.0\IslandCore.dll" target="runtimes-framework\win-x64\native\IslandCore.dll" />
+        <file src="IslandCore.Projection\bin\x86\Release\net10.0-windows10.0.26100.0\IslandCore.dll" target="runtimes-framework\win-x86\native\IslandCore.dll" />
+
+        <!-- C# 投影文件 -->
+        <file src="IslandCore.Projection\bin\x64\Release\net10.0-windows10.0.26100.0\IslandCore.Projection.dll" target="lib\net10.0-windows10.0.26100.0\x64\IslandCore.Projection.dll" />
+        <file src="IslandCore.Projection\bin\x86\Release\net10.0-windows10.0.26100.0\IslandCore.Projection.dll" target="lib\net10.0-windows10.0.26100.0\x86\IslandCore.Projection.dll" />
+
+        <file src="docs\readme.md" target="readme.md" />
+        <file src="docs\IslandCore.xml" target="lib\net10.0-windows10.0.26100.0\x64\IslandCore.Projection.xml" />
+        <file src="docs\IslandCore.xml" target="lib\net10.0-windows10.0.26100.0\x86\IslandCore.Projection.xml" />
+    </files>
 </package>

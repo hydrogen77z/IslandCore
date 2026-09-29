@@ -1,5 +1,6 @@
-#pragma once
+﻿#pragma once
 #include "ApplicationAllWindowClosedEventArgs.g.h"
+#include "Window.h"
 
 namespace winrt::IslandCore::implementation
 {
@@ -9,6 +10,6 @@ namespace winrt::IslandCore::implementation
 
         winrt::IslandCore::Window LastClosedWindow();
 
-        winrt::IslandCore::Window _LastClosedWindow{ nullptr };
+        winrt::IslandCore::implementation::Window* _LastClosedWindow{ nullptr };
     };
 }

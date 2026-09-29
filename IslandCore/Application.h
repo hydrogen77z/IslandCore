@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "Application.g.h"
 #include "Window.h"
 
@@ -30,14 +30,14 @@ namespace winrt::IslandCore::implementation
         void OnIslandLaunched(Windows::ApplicationModel::Activation::LaunchActivatedEventArgs const& e);
 
         void RegisterWindow(winrt::IslandCore::Window const& window);
-		void CloseWindow(winrt::IslandCore::Window const& window);
+        void CloseWindow(winrt::IslandCore::implementation::Window* window);
 
-		winrt::IslandCore::Window _mainWindow{ nullptr };
+        winrt::IslandCore::Window _mainWindow{ nullptr };
         winrt::IslandCore::QuitPolicy _quitPolicy{};
-		winrt::Windows::Foundation::Collections::IVector<winrt::IslandCore::Window> _windows{ single_threaded_vector<winrt::IslandCore::Window>() };
+        winrt::Windows::Foundation::Collections::IVector<winrt::IslandCore::Window> _windows{ single_threaded_vector<winrt::IslandCore::Window>() };
         winrt::event<winrt::Windows::Foundation::EventHandler<winrt::IslandCore::ApplicationAllWindowClosedEventArgs>> _AllWindowClosed;
         winrt::event<winrt::Windows::Foundation::EventHandler<winrt::IslandCore::ApplicationQuitCompletedEventArgs>> _QuitCompleted;
-        
+
         winrt::Windows::UI::Xaml::Hosting::WindowsXamlManager _windowXamlManager{ nullptr };
         winrt::Windows::UI::ViewManagement::UISettings _settings{ nullptr };
 
@@ -47,6 +47,5 @@ namespace winrt::IslandCore::implementation
 namespace winrt::IslandCore::factory_implementation
 {
     struct Application : ApplicationT<Application, implementation::Application>
-    {
-    };
+    {};
 }
