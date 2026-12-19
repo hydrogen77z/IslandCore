@@ -75,7 +75,7 @@ Window::Window()
     _styles = GetWindowLongPtr(_hWnd, GWL_STYLE);
     _currentDpi = GetDpiForWindow(_hWnd);
     _dispatcher = Windows::System::DispatcherQueue::GetForCurrentThread();
-    Application::_current->AddWindow();
+    _ClosedFromApplication = Application::_current->AddWindow({ this, &Window::OnClosedFromApplication });
 
     // TitleBar
     _hWnd_TitleBar = CreateWindowExW(WS_EX_LAYERED | WS_EX_NOPARENTNOTIFY | WS_EX_NOREDIRECTIONBITMAP | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT, _titleBarClassName, L"", WS_CHILD | WS_MINIMIZEBOX | WS_MAXIMIZEBOX, 0, 0, 0, 0, _hWnd, nullptr, instance, this);
@@ -397,19 +397,13 @@ LRESULT Window::WindowProc(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lParam)
             }
 
             // True Close
-            ShowWindow(_hWnd, SW_HIDE);
-
-            Application::_current->_settings.ColorValuesChanged(_ColorValuesChangedEvent);
-            OnClosed();
-
-            DestroyWindow(_hWnd);
+            OnCleanWindowResources();
             return 0;
         }
         case WM_DESTROY:
         {
             // Release Resources
             //_windowXamlSource.Close();
-            Application::_current->ReleaseWindow();
             return 0;
         }
     }

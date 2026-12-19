@@ -95,10 +95,10 @@ static void OnFixTeachingTipOpeningAnimationPropertyChanged(DependencyObject con
 {
     if (auto newValue = args.NewValue().as<bool>())
     {
-        if (auto className = get_class_name(element); className == L"Microsoft.UI.Xaml.Controls.TeachingTip")
+        if (get_class_name(element) == L"Microsoft.UI.Xaml.Controls.TeachingTip")
         {
             auto teachingTip = element.as<ContentControl>();
-            auto token = new event_token;
+            auto token = new event_token{};
             *token = teachingTip.Loaded([token](IInspectable const& sender, RoutedEventArgs const& args)
             {
                 auto teachingTip = sender.as<ContentControl>();
@@ -130,7 +130,7 @@ static void TryRegisterControlThemeChanged(FrameworkElement const& element, hstr
 
 static void TryRegisterTeachingTipClosedSetFocusEvent(IInspectable const& sender, IInspectable const& args)
 {
-    SetFocus(0);
+    //SetFocus(0);
 }
 
 void PopupHelper::EnableThemeAwareCore(FrameworkElement const& element)

@@ -2,26 +2,18 @@
 
 namespace IslandCore
 {
-    enum QuitPolicy
-    {
-        OnAllWindowsClosed,
-        OnExplicitQuit,
-    };
-
     unsealed runtimeclass Application : Windows.UI.Xaml.Application
     {
         protected Application();
-        protected void InitializeXamlManager();
 
+        void InitializeXamlManager();
         Int32 RunMessageLoop();
 
         static Application Current{ get; };
 
-        QuitPolicy QuitPolicy;
         void Quit();
 
         overridable void OnIslandLaunched(Windows.ApplicationModel.Activation.LaunchActivatedEventArgs e);
-
         event Windows.Foundation.EventHandler<Object> QuitCompleted;
     };
 }

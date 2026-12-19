@@ -23,6 +23,8 @@ void Application::InitializeXamlManager()
 
 int32_t Application::RunMessageLoop()
 {
+    InitializeXamlManager();
+
     MSG msg;
     while (GetMessageW(&msg, nullptr, 0, 0) > 0)
     {
@@ -38,20 +40,12 @@ winrt::IslandCore::Application Application::Current()
     return *_current;
 }
 
-winrt::IslandCore::QuitPolicy Application::QuitPolicy()
-{
-    return _quitPolicy;
-}
-
-void Application::QuitPolicy(winrt::IslandCore::QuitPolicy const& value)
-{
-    _quitPolicy = value;
-}
-
 void Application::Quit()
 {
-    _QuitCompleted(*this, nullptr);
+    _quitForWindows(*this, nullptr);
 
+    _QuitCompleted(*this, nullptr);
+    _windowXamlManager.Close();
     PostQuitMessage(0);
 }
 
@@ -78,15 +72,15 @@ void Application::OnLaunched(Windows::ApplicationModel::Activation::LaunchActiva
 void Application::OnIslandLaunched(Windows::ApplicationModel::Activation::LaunchActivatedEventArgs const& e)
 {}
 
-void Application::AddWindow()
+winrt::event_token Application::AddWindow(winrt::Windows::Foundation::EventHandler<IInspectable> const& handler)
 {
-    _windowNumbers++;
+    return _quitForWindows.add(handler);
 }
-
-void Application::ReleaseWindow()
+void Application::RemoveWindow(winrt::event_token const& token)
 {
-    _windowNumbers--;
-    if (_windowNumbers == 0 && _quitPolicy == QuitPolicy::OnAllWindowsClosed)
+    _quitForWindows.remove(token);
+
+    if (!_quitForWindows)
     {
         Quit();
     }

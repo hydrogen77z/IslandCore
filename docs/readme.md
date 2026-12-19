@@ -48,9 +48,6 @@ A minimal `App.xaml.cs` example for C#.
         public App()
         {
             InitializeComponent();
-    
-            // This line of code is responsible for initialization.
-            InitializeXamlManager();
         }
     
         protected override void OnLaunched(LaunchActivatedEventArgs args)
@@ -83,8 +80,7 @@ A minimal `App.cpp` example for C++/WinRT.
     {
         App::App()
         {
-            // This line of code is responsible for initialization.
-            InitializeXamlManager();
+            
         }
         
         void App::OnIslandLaunched(Windows::ApplicationModel::Activation::LaunchActivatedEventArgs const& e)

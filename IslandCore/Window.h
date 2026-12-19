@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "Window.g.h"
 #include "IslandHelper.h"
 
@@ -65,6 +65,8 @@ namespace winrt::IslandCore::implementation
         void OnActivatedChanged(WPARAM activated);
         bool OnClosing();
         void OnClosed();
+        void OnCleanWindowResources();
+        void OnClosedFromApplication(IInspectable const& sender, IInspectable const& args);
         void OnSizeChanged(int width, int height);
         #pragma endregion
 
@@ -102,6 +104,7 @@ namespace winrt::IslandCore::implementation
         IslandCore::TitleBarHeightOption _TitleBarHeightOption{ IslandCore::TitleBarHeightOption::Standard };
         uint32_t _titleBarMinHeight{ 32 };
 
+        winrt::event_token _ClosedFromApplication{};
         winrt::event_token _TitleBarElementSizeChangedEvent{};
         Windows::Foundation::Collections::IObservableVector<winrt::Windows::UI::Xaml::UIElement> _PassthroughElements{ single_threaded_observable_vector<winrt::Windows::UI::Xaml::UIElement>() };
 

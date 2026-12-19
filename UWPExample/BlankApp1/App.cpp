@@ -19,8 +19,6 @@ App::App()
         }
     });
 #endif
-
-    InitializeXamlManager();
 }
 
 void App::OnIslandLaunched(Windows::ApplicationModel::Activation::LaunchActivatedEventArgs const& e)
@@ -28,10 +26,19 @@ void App::OnIslandLaunched(Windows::ApplicationModel::Activation::LaunchActivate
     Windows::UI::Xaml::ResourceDictionary styles;
     styles.Source(Windows::Foundation::Uri{ L"ms-appx:///BlankApp1/Styles.xaml" });
     Resources().MergedDictionaries().Append(styles);
-
+    
     _window = BlankApp1::MainWindow{};
     _window.Title(L"DesktopWindowXamlSource");
     _window.ExtendsContentIntoTitleBar(true);
+    
     _window.Content(BlankApp1::MainPage{});
     _window.Activate();
+
+    BlankApp1::MainPage page{};
+    _window.Content(page);
+    
+    page.Loaded([this](auto const&, auto const&)
+    {
+        _window.Activate();
+    });
 }

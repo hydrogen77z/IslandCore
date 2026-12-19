@@ -10,9 +10,10 @@ MainPage::MainPage()
     InitializeComponent();
 
     IslandCore::Helpers::XamlSourceTransparencyHelper::IsBackgroundTransparent(true);
+    //Microsoft::UI::Xaml::Controls::BackdropMaterial::SetApplyToRootOrPageBackground(*this, true);
 
     auto const& window = App::_current->_window;
-    //window.WindowBackdropType(IslandCore::WindowBackdropType::Mica);
+    window.WindowBackdropType(IslandCore::WindowBackdropType::Mica);
     window.ExtendsContentIntoTitleBar(true);
     window.SetTitleBar(MainTitleBar());
     window.PassthroughElements().Append(SuggestBox());

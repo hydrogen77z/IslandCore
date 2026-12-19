@@ -111,6 +111,7 @@
                 <muxc:NavigationViewItem Icon="Go" Content="Navigation Item 5" />
             </muxc:NavigationView.MenuItems>
 
+
             <StackPanel Spacing="8" VerticalAlignment="Center" HorizontalAlignment="Center">
                 <Button x:Name="ToolTipButton" Content="Options" ToolTipService.ToolTip="Options Button" island:ToolTipHelper.IsThemeAware="True" HorizontalAlignment="Stretch" Click="Button_Click_2">
                     <Button.Flyout>

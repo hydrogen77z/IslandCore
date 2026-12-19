@@ -13,27 +13,26 @@ namespace winrt::IslandCore::implementation
         int32_t RunMessageLoop();
 
         static winrt::IslandCore::Application Current();
-        winrt::IslandCore::QuitPolicy QuitPolicy();
-        void QuitPolicy(winrt::IslandCore::QuitPolicy const& value);
 
         void Quit();
-
-        winrt::event_token QuitCompleted(winrt::Windows::Foundation::EventHandler<IInspectable> const& handler);
-        void QuitCompleted(winrt::event_token const& token) noexcept;
 
         void OnLaunched(Windows::ApplicationModel::Activation::LaunchActivatedEventArgs const& e);
         void OnIslandLaunched(Windows::ApplicationModel::Activation::LaunchActivatedEventArgs const& e);
 
-        void AddWindow();
-        void ReleaseWindow();
+        winrt::event_token QuitCompleted(winrt::Windows::Foundation::EventHandler<IInspectable> const& handler);
+        void QuitCompleted(winrt::event_token const& token) noexcept;
 
-        winrt::IslandCore::QuitPolicy _quitPolicy{};
+        //winrt::event_token AddCloseEvent(winrt::Windows::Foundation::EventHandler<IInspectable> const& handler);
+        //void RemoveCloseEvent(winrt::event_token const& token);
+        winrt::event_token AddWindow(winrt::Windows::Foundation::EventHandler<IInspectable> const& handler);
+        void RemoveWindow(winrt::event_token const& token);
+
         winrt::event<winrt::Windows::Foundation::EventHandler<IInspectable>> _QuitCompleted;
 
         winrt::Windows::UI::Xaml::Hosting::WindowsXamlManager _windowXamlManager{ nullptr };
         winrt::Windows::UI::ViewManagement::UISettings _settings{ nullptr };
 
-        uint32_t _windowNumbers{ 0 };
+        winrt::event<winrt::Windows::Foundation::EventHandler<IInspectable>> _quitForWindows;
 
         static Application* _current;
     };

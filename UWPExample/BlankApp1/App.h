@@ -1,6 +1,8 @@
 ﻿#pragma once
 #include "App.xaml.g.h"
 
+//#define DISABLE_XAML_GENERATED_MAIN
+
 namespace winrt::BlankApp1::implementation
 {
     struct App : AppT<App>

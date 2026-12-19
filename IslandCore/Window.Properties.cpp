@@ -1,10 +1,12 @@
 ﻿#include "pch.h"
 #include "Window.h"
+#include "Application.h"
 #include "WindowActivatedEventArgs.h"
 #include "WindowClosingEventArgs.h"
 #include "WindowSizeChangedEventArgs.h"
 
 using winrt::IslandCore::implementation::Window;
+using winrt::IslandCore::implementation::Application;
 
 void Window::Activate()
 {
@@ -265,6 +267,22 @@ bool Window::OnClosing()
 void Window::OnClosed()
 {
     _Closed(*this, nullptr);
+}
+
+void Window::OnCleanWindowResources()
+{
+    ShowWindow(_hWnd, SW_HIDE);
+
+    Application::_current->_settings.ColorValuesChanged(_ColorValuesChangedEvent);
+    Application::_current->RemoveWindow(_ClosedFromApplication);
+    OnClosed();
+
+    DestroyWindow(_hWnd);
+}
+
+void Window::OnClosedFromApplication(IInspectable const& sender, IInspectable const& args)
+{
+    OnCleanWindowResources();
 }
 
 void Window::OnSizeChanged(int width, int height)
