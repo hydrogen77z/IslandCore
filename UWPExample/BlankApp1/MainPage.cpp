@@ -9,19 +9,19 @@ MainPage::MainPage()
 {
     InitializeComponent();
 
-    //IslandCore::Helpers::XamlSourceTransparencyHelper::IsBackgroundTransparent(true);
+    IslandCore::Helpers::XamlSourceTransparencyHelper::IsBackgroundTransparent(true);
 
     auto const& window = App::_current->_window;
     //window.WindowBackdropType(IslandCore::WindowBackdropType::Mica);
     window.ExtendsContentIntoTitleBar(true);
     window.SetTitleBar(MainTitleBar());
     window.PassthroughElements().Append(SuggestBox());
-    ResetBackground(false);
+    //ResetBackground(false);
 
     // Important
     IslandCore::Helpers::ToolTipHelper::SetNewDefaultToolTipStyle();
     IslandCore::Helpers::ToolTipHelper::SetGlobalToolTipThemeProvider(*this);
-    
+
     //Windows::ApplicationModel::Resources::ResourceLoader loader;
     auto loader = Windows::ApplicationModel::Resources::ResourceLoader::GetForCurrentView(L"BlankApp1/Resources");
     auto string = loader.GetString(L"Click/Content");
@@ -75,8 +75,7 @@ void MainPage::Button_Click_1(winrt::Windows::Foundation::IInspectable const& se
 }
 
 void MainPage::ThemeComboBox_DropDownOpened(winrt::Windows::Foundation::IInspectable const& sender, winrt::Windows::Foundation::IInspectable const& e)
-{
-}
+{}
 
 
 void MainPage::Button_Click_2(winrt::Windows::Foundation::IInspectable const& sender, winrt::Windows::UI::Xaml::RoutedEventArgs const& e)
@@ -87,10 +86,10 @@ void MainPage::Button_Click_2(winrt::Windows::Foundation::IInspectable const& se
 void MainPage::ResetBackground(bool islight)
 {
     auto acrylic = Resources().Lookup(box_value(L"PageAcrylic")).as<Windows::UI::Xaml::Media::AcrylicBrush>();
-    
+
     auto dark = Windows::UI::ColorHelper::FromArgb(0xff, 0x20, 0x20, 0x20);
     auto light = Windows::UI::ColorHelper::FromArgb(0xff, 0xf3, 0xf3, 0xf3);
-    
+
     acrylic.FallbackColor(islight ? light : dark);
     acrylic.TintColor(islight ? light : dark);
 }

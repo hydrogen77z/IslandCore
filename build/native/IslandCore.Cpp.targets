@@ -18,7 +18,7 @@
             <Using Namespace="System.Threading" />
             <Using Namespace="System.Xml.Linq" />
             <Code Type="Fragment" Language="cs">
-                <![CDATA[	
+                <![CDATA[   
 const string WinUIWinMDSuffix = "\\lib\\uap10.0\\Microsoft.UI.Xaml.winmd";
 if (!WinUIWinMDPath.EndsWith(WinUIWinMDSuffix)) {
     throw new ArgumentException("WinUIWinMDPath parameter is invalid");
@@ -88,18 +88,23 @@ File.WriteAllText("version.txt", winuiPkgId);
 //
 ///////////////////////////////////////////////////////////////////
 
-// 获取最新的 Windows SDK 目录
+// 获取最新的 makepri.exe
+string makepriPath = null;
 string programFilesX86Path = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
-string windowsSdkDir = Directory.GetDirectories(Path.Combine(programFilesX86Path, "Windows Kits\\10\\bin"))
-    .OrderByDescending(dir => dir)
-    .FirstOrDefault(dir => dir.Contains("10."));
-if (windowsSdkDir == null) {
-    throw new Exception("未找到 Windows SDK");
+
+foreach (string sdkDir in Directory.GetDirectories(Path.Combine(programFilesX86Path, "Windows Kits\\10\\bin")).OrderByDescending(p => p).Where(p => p.Contains("10.")))
+{
+    string priExe = Path.Combine(sdkDir, $"{Platform}\\makepri.exe");
+    if (File.Exists(priExe))
+    {
+        makepriPath = priExe;
+        break;
+    }
 }
 
-string makepriPath = Path.Combine(windowsSdkDir, $"{Platform}\\makepri.exe");
-if (!File.Exists(makepriPath)) {
-    throw new Exception("未找到 makepri");
+if (makepriPath == null)
+{
+    throw new FileNotFoundException("Not found makepri.exe");
 }
 
 Log.LogMessage(MessageImportance.High, $"Pri Path: {makepriPath}");
@@ -213,7 +218,7 @@ return true;
             <Using Namespace="System.Threading" />
             <Using Namespace="System.Text.RegularExpressions" />
             <Code Type="Fragment" Language="cs">
-                <![CDATA[	
+                <![CDATA[   
 var mainFile = Path.GetFullPath(MainFileDirectory) + "App.xaml.g.hpp";
 
 if (!File.Exists(mainFile))
@@ -248,7 +253,7 @@ Log.LogMessage(MessageImportance.High, $"Override default Main method -> {mainFi
         </Task>
     </UsingTask>
 
-		<!-- 导入 Microsoft.AppXPackage.Targets 以生成 pri，应在 Microsoft.Cpp.targets 之后 -->
+    <!-- 导入 Microsoft.AppXPackage.Targets 以生成 pri，应在 Microsoft.Cpp.targets 之后 -->
     <Import Project="$(MsAppxPackageTargets)" />
 
     <!-- resources.pri 中 App.xbf 必须是 Files 的根节点，否则程序将无法运行 -->
@@ -271,7 +276,7 @@ Log.LogMessage(MessageImportance.High, $"Override default Main method -> {mainFi
     <PropertyGroup Condition="'$(IsPackaged)' != 'true'">
         <_ManifestsDir>$(IntDir)Manifests\</_ManifestsDir>
     </PropertyGroup>
-    
+
     <!-- 处理 WinUI 的组件，从中提取dll，合并PRI -->
     <Target Name="ProcessWinUIComponent" Condition="'$(DesignTimeBuild)' != 'true' And '$(IsPackaged)' != 'true'" AfterTargets="ResolveAssemblyReferences">
         <ItemGroup>
@@ -288,7 +293,7 @@ Log.LogMessage(MessageImportance.High, $"Override default Main method -> {mainFi
             <ReferenceCopyLocalPaths Remove="@(ReferenceCopyLocalPaths)" Condition="'%(Filename)' == 'Microsoft.UI.Xaml' And '%(Extension)' != '.winmd'" />
             <_ReferenceRelatedPaths Remove="@(_ReferenceRelatedPaths)" Condition="'%(Filename)' == 'Microsoft.UI.Xaml' And '%(Extension)' != '.winmd'" />
         </ItemGroup>
-        
+
         <ExtractWinUIRuntimeComponent Condition="'@(_WinUIWinMDFile)' != ''" WinUIWinMDPath="@(_WinUIWinMDFile)" IntDir="$(IntDir)" Platform="$(Platform)">
             <Output TaskParameter="WinUIDllPath" PropertyName="WinUIDllPath" />
             <Output TaskParameter="WinUIPriPath" PropertyName="WinUIPriPath" />
@@ -349,7 +354,7 @@ Log.LogMessage(MessageImportance.High, $"Override default Main method -> {mainFi
         <!-- 批量处理 _UnpackagedWin32WinmdManifest 中的元素 -->
         <Message Importance="high" Text="Process Included Component: %(_UnpackagedWin32WinmdManifest.Implementation)" />
         <Message Importance="high" Text="Merge Manifest -&gt; %(_UnpackagedWin32WinmdManifest.Identity)" />
-        
+
         <Exec Command="mt.exe -nologo -winmd:&quot;%(_UnpackagedWin32WinmdManifest.WinMDPath)&quot; -dll:%(_UnpackagedWin32WinmdManifest.Implementation) -out:&quot;%(_UnpackagedWin32WinmdManifest.Identity)&quot;" />
         <ItemGroup>
             <Manifest Include="@(_UnpackagedWin32WinmdManifest)" />
@@ -367,7 +372,7 @@ Log.LogMessage(MessageImportance.High, $"Override default Main method -> {mainFi
             <_AllChildProjectItemsWithTargetPath Include="@(_XamlFileItemsToRemoveFromAllChild)" />
         </ItemGroup>
     </Target>
-    
+
     <!-- 从包中删除 WinUI 引入的噪音图片，这张图片用于 AcrylicBrush，可以安全删除 -->
     <Target Name="RemoveWinUIAssets" AfterTargets="AddPriPayloadFilesToCopyToOutputDirectoryItems">
         <ItemGroup>
@@ -381,7 +386,7 @@ Log.LogMessage(MessageImportance.High, $"Override default Main method -> {mainFi
             <_ExpandedPriPayload Remove="@(_ExpandedPriPayload)" Condition="$([System.String]::new('%(TargetPath)').StartsWith('Microsoft.UI.Xaml\'))" />
         </ItemGroup>
     </Target>
-    
+
     <!-- 防止生成的 winmd 被复制到输出文件夹 -->
     <PropertyGroup Condition="'$(IsPackaged)' != 'true'">
         <CppWinRTProjectWinMD>$(CppWinRTMergedDir)\$(RootNamespace).winmd</CppWinRTProjectWinMD>
@@ -391,4 +396,8 @@ Log.LogMessage(MessageImportance.High, $"Override default Main method -> {mainFi
     <Target Name="OverrideDefaultMainMethod" AfterTargets="MarkupCompilePass2">
         <OverrideDefaultMainMethodTask MainFileDirectory="$(GeneratedFilesDir)" />
     </Target>
+
+    <ItemGroup>
+        <Reference Include="$(_IslandCoreWinMDFile)" Implementation="$(_IslandCoreDllFile)" Condition="Exists('$(_IslandCoreWinMDFile)')" />
+    </ItemGroup>
 </Project>

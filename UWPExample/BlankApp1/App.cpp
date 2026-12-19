@@ -11,13 +11,13 @@ App::App()
 
 #if defined _DEBUG && !defined DISABLE_XAML_GENERATED_BREAK_ON_UNHANDLED_EXCEPTION
     UnhandledException([this](IInspectable const&, Windows::UI::Xaml::UnhandledExceptionEventArgs const& e)
+    {
+        if (IsDebuggerPresent())
         {
-            if (IsDebuggerPresent())
-            {
-                auto errorMessage = e.Message();
-                __debugbreak();
-            }
-        });
+            auto errorMessage = e.Message();
+            __debugbreak();
+        }
+    });
 #endif
 
     InitializeXamlManager();
@@ -29,10 +29,9 @@ void App::OnIslandLaunched(Windows::ApplicationModel::Activation::LaunchActivate
     styles.Source(Windows::Foundation::Uri{ L"ms-appx:///BlankApp1/Styles.xaml" });
     Resources().MergedDictionaries().Append(styles);
 
-    _window = IslandCore::Window();
+    _window = BlankApp1::MainWindow{};
     _window.Title(L"DesktopWindowXamlSource");
     _window.ExtendsContentIntoTitleBar(true);
-
     _window.Content(BlankApp1::MainPage{});
     _window.Activate();
 }

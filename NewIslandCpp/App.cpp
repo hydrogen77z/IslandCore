@@ -23,7 +23,7 @@ App::App()
 
 void App::OnIslandLaunched(winrt::Windows::ApplicationModel::Activation::LaunchActivatedEventArgs const& e)
 {
-    _window = IslandCore::Window();
+    _window = NewIslandCpp::MainWindow{};
     _window.Title(L"IslandCore with C++");
 
     _window.Content(NewIslandCpp::MainPage{});

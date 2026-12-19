@@ -76,7 +76,7 @@
         </Style>
     </Page.Resources>
 
-    <Grid Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+    <Grid>
         <Grid.BackgroundTransition>
             <BrushTransition  />
         </Grid.BackgroundTransition>

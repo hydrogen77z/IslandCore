@@ -12,14 +12,14 @@
         <_IslandCorePathPlatform Condition="'$(_IslandCorePathPlatform)' == '' and ('$(Platform)' == 'x86' Or '$(PlatformTarget)' == 'x86' Or '$(RuntimeIdentifier)' == 'win-x86')">x86</_IslandCorePathPlatform>
         <!--<_IslandCorePathPlatform Condition="'$(IslandCorePathPlatform)' == '' and ('$(Platform)' == 'arm64' Or '$(Platform)' == 'ARM64' Or '$(PlatformTarget)' == 'arm64' Or '$(PlatformTarget)' == 'ARM64' Or '$(RuntimeIdentifier)' == 'win-arm64')">arm64</_IslandCorePathPlatform>-->
         <_IslandCorePathPlatform Condition="'$(_IslandCorePathPlatform)' == ''">x64</_IslandCorePathPlatform>
-        
-        <_IslandCoreWinMDFile Condition="'$(_IslandCoreWinMDFile)' == ''">$(MSBuildThisFileDirectory)..\lib\uap10.0\IslandCore.winmd</_IslandCoreWinMDFile>
-        <_IslandCoreDllFile Condition="'$(_IslandCoreDllFile)' == ''">$(MSBuildThisFileDirectory)..\runtimes-framework\win-$(Platform)\native\IslandCore.dll</_IslandCoreDllFile>
+
+        <_IslandCoreWinMDFile Condition="'$(_IslandCoreWinMDFile)' == ''">$(MSBuildThisFileDirectory)..\..\lib\native\IslandCore.winmd</_IslandCoreWinMDFile>
+        <_IslandCoreDllFile Condition="'$(_IslandCoreDllFile)' == ''">$(MSBuildThisFileDirectory)..\..\runtimes-framework\win-$(Platform)\native\IslandCore.dll</_IslandCoreDllFile>
     </PropertyGroup>
 
     <PropertyGroup Condition="'$(MSBuildProjectExtension)' == '.csproj'">
         <_IslandCoreTargetFramework>net10.0-windows10.0.26100.0</_IslandCoreTargetFramework>
-        <_IslandCoreProjectionFile Condition="'$(_IslandCoreProjectionFile)' == ''">$(MSBuildThisFileDirectory)..\lib\$(_IslandCoreTargetFramework)\$(_IslandCorePathPlatform)\IslandCore.Projection.dll</_IslandCoreProjectionFile>
+        <_IslandCoreProjectionFile Condition="'$(_IslandCoreProjectionFile)' == ''">$(MSBuildThisFileDirectory)..\..\lib\$(_IslandCoreTargetFramework)\$(_IslandCorePathPlatform)\IslandCore.Projection.dll</_IslandCoreProjectionFile>
     </PropertyGroup>
 
     <ItemGroup>
@@ -30,18 +30,14 @@
             <Visible>false</Visible>
         </Content>
     </ItemGroup>
-    
+
     <ItemGroup Condition="'$(MSBuildProjectExtension)' == '.csproj'">
         <Reference Include="IslandCore.Projection" Condition="Exists('$(_IslandCoreProjectionFile)')">
             <HintPath>$(_IslandCoreProjectionFile)</HintPath>
             <Private>true</Private>
         </Reference>
-        
+
         <!-- 为 C#/.NET 添加 WinMD 引用，供投影使用 -->
         <WindowsMetadataReference Include="$(_IslandCoreWinMDFile)" Implementation="$(_IslandCoreDllFile)" Condition="Exists('$(_IslandCoreWinMDFile)') and Exists('$(_IslandCoreDllFile)')" />
-    </ItemGroup>
-
-    <ItemGroup Condition="'$(MSBuildProjectExtension)' == '.vcxproj'">
-        <Reference Include="$(_IslandCoreWinMDFile)" Implementation="$(_IslandCoreDllFile)" Condition="Exists('$(_IslandCoreWinMDFile)')" />
     </ItemGroup>
 </Project>

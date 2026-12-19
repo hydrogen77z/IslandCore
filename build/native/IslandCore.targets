@@ -4,10 +4,4 @@
         <Import Project="$(MSBuildThisFileDirectory)IslandCore.Cpp.targets" Condition="'$(MSBuildProjectExtension)' == '.vcxproj'" />
         <Import Project="$(MSBuildThisFileDirectory)IslandCore.CSharp.targets" Condition="'$(MSBuildProjectExtension)' == '.csproj'" />
     </ImportGroup>
-    
-    <!--<Target Name="CopyIslandCoreRuntimeComponent" AfterTargets="Build" Condition="'$(_IslandCoreCopyLocalFiles)' != ''">
-        <Copy SourceFiles="$(_IslandCoreCopyLocalFiles)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
-
-        <Message Text="Copy Files: $(_IslandCoreCopyLocalFiles)" Importance="high" />
-    </Target>-->
 </Project>

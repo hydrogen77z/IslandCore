@@ -4,7 +4,6 @@
             <WinUIProjectionDll Required="true" />
             <IntDir Required="true" />
             <Platform Required="true" />
-
             <WinUIDllPath Output="true" />
             <WinUIPriPath Output="true" />
         </ParameterGroup>
@@ -17,7 +16,7 @@
             <Using Namespace="System.Threading" />
             <Using Namespace="System.Xml.Linq" />
             <Code Type="Fragment" Language="cs">
-                <![CDATA[	
+                <![CDATA[   
 int winuiPdkDirIndex = WinUIProjectionDll.LastIndexOf("\\lib\\", WinUIProjectionDll.Length - 1);
 
 string winuiPkgDir = WinUIProjectionDll.Substring(0, winuiPdkDirIndex);
@@ -84,18 +83,23 @@ File.WriteAllText("version.txt", winuiPkgId);
 //
 ///////////////////////////////////////////////////////////////////
 
-// 获取最新的 Windows SDK 目录
+// 获取最新的 makepri.exe
+string makepriPath = null;
 string programFilesX86Path = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
-string windowsSdkDir = Directory.GetDirectories(Path.Combine(programFilesX86Path, "Windows Kits\\10\\bin"))
-    .OrderByDescending(dir => dir)
-    .FirstOrDefault(dir => dir.Contains("10."));
-if (windowsSdkDir == null) {
-    throw new Exception("未找到 Windows SDK");
+
+foreach (string sdkDir in Directory.GetDirectories(Path.Combine(programFilesX86Path, "Windows Kits\\10\\bin")).OrderByDescending(p => p).Where(p => p.Contains("10.")))
+{
+    string priExe = Path.Combine(sdkDir, $"{Platform}\\makepri.exe");
+    if (File.Exists(priExe))
+    {
+        makepriPath = priExe;
+        break;
+    }
 }
 
-string makepriPath = Path.Combine(windowsSdkDir, $"{Platform}\\makepri.exe");
-if (!File.Exists(makepriPath)) {
-    throw new Exception("未找到 makepri");
+if (makepriPath == null)
+{
+    throw new FileNotFoundException("Not found makepri.exe");
 }
 
 Log.LogMessage(MessageImportance.High, $"Pri Path: {makepriPath}");
@@ -209,7 +213,7 @@ return true;
             <Using Namespace="System.Threading" />
             <Using Namespace="System.Text.RegularExpressions" />
             <Code Type="Fragment" Language="cs">
-                <![CDATA[	
+                <![CDATA[   
 var mainFile = Path.GetFullPath(MainFileDirectory) + "App.g.i.cs";
 
 if (!File.Exists(mainFile))
@@ -269,7 +273,7 @@ Log.LogMessage(MessageImportance.High, $"Override default Main method -> {mainFi
             <_PriFile Include="@(PackagingOutputs)" Condition="'%(Extension)' == '.pri' And ('%(Filename)%(Extension)' != '$(ProjectPriFileName)')" />
         </ItemGroup>
     </Target>
-    
+
     <!-- AOT publish 时将 PRI 拷贝到发布目录 -->
     <Target Name="IncludePriInPublish" AfterTargets="CopyNativeBinary" Condition="'$(IsPackaged)' != 'true'">
         <ItemGroup>
@@ -331,7 +335,7 @@ Log.LogMessage(MessageImportance.High, $"Override default Main method -> {mainFi
         </ItemGroup>
         <Message Importance="high" Text="Remove WinUI Noise Assets PNG." />
     </Target>
-    
+
     <!-- 打包配置下并且使用预发行版 WinUI 时删除噪音图片-->
     <Target Name="RemoveWinUIAssetsFromPackage" Condition="'$(IsPackaged)' == 'true'" AfterTargets="_ExpandPriFiles">
         <ItemGroup>

@@ -1,0 +1,8 @@
+﻿namespace NewIslandCpp
+{
+    [default_interface]
+    runtimeclass MainWindow : IslandCore.Window
+    {
+        MainWindow();
+    }
+}

@@ -8,6 +8,7 @@
     <Page Include="Styles.xaml">
       <Filter>Styles</Filter>
     </Page>
+    <Page Include="MainWindow.xaml" />
   </ItemGroup>
   <ItemGroup>
     <Midl Include="App.idl" />

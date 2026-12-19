@@ -1,0 +1,8 @@
+﻿namespace BlankApp1
+{
+    [default_interface]
+    runtimeclass MainWindow : IslandCore.Window
+    {
+        MainWindow();
+    }
+}

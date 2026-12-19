@@ -130,10 +130,7 @@ static void TryRegisterControlThemeChanged(FrameworkElement const& element, hstr
 
 static void TryRegisterTeachingTipClosedSetFocusEvent(IInspectable const& sender, IInspectable const& args)
 {
-    if (auto window = PopupHelper::GetWindowFromOpenedPopup(sender.as<Popup>()))
-    {
-        SetFocus((HWND)window.Handle().Value);
-    }
+    SetFocus(0);
 }
 
 void PopupHelper::EnableThemeAwareCore(FrameworkElement const& element)
@@ -199,26 +196,4 @@ void PopupHelper::FixTeachingTipOpeningAnimationCore(ContentControl const& teach
             return;
         });
     }
-}
-
-IslandCore::Window PopupHelper::GetWindowFromOpenedPopup(Popup const& openedPopup)
-{
-    auto windows = Application::Current().Windows();
-    if (windows.Size() == 1)
-    {
-        return windows.GetAt(0);
-    }
-
-    auto xamlRoot = openedPopup.XamlRoot();
-    for (auto const& window : windows)
-    {
-        if (auto content = window.Content())
-        {
-            if (content.XamlRoot() == xamlRoot)
-            {
-                return window;
-            }
-        }
-    }
-    return nullptr;
 }

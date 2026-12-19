@@ -17,8 +17,6 @@
     <ClCompile Include="WindowActivatedEventArgs.cpp" />
     <ClCompile Include="WindowClosingEventArgs.cpp" />
     <ClCompile Include="WindowSizeChangedEventArgs.cpp" />
-    <ClCompile Include="ApplicationAllWindowClosedEventArgs.cpp" />
-    <ClCompile Include="ApplicationQuitCompletedEventArgs.cpp" />
     <ClCompile Include="XamlSourceTransparencyHelper.cpp">
       <Filter>Helpers</Filter>
     </ClCompile>
@@ -26,8 +24,8 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="IslandCore.def" />
-    <None Include="packages.config" />
     <None Include="IslandCore.nuspec" />
+    <None Include="packages.config" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="pch.h" />
@@ -43,8 +41,6 @@
     <ClInclude Include="WindowActivatedEventArgs.h" />
     <ClInclude Include="WindowClosingEventArgs.h" />
     <ClInclude Include="WindowSizeChangedEventArgs.h" />
-    <ClInclude Include="ApplicationAllWindowClosedEventArgs.h" />
-    <ClInclude Include="ApplicationQuitCompletedEventArgs.h" />
     <ClInclude Include="XamlSourceTransparencyHelper.h">
       <Filter>Helpers</Filter>
     </ClInclude>

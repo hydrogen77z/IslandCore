@@ -18,3 +18,6 @@
 #include <winrt/Windows.UI.Xaml.Navigation.h>
 #include <winrt/IslandCore.h>
 #include <winrt/IslandCore.Helpers.h>
+
+#include <winrt/Microsoft.UI.Xaml.Controls.h>
+#include <winrt/Microsoft.UI.Xaml.XamlTypeInfo.h>

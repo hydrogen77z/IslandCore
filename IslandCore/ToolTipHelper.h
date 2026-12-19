@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "Helpers.ToolTipHelper.g.h"
 
 namespace winrt::IslandCore::Helpers::implementation
@@ -18,6 +18,5 @@ namespace winrt::IslandCore::Helpers::implementation
 namespace winrt::IslandCore::Helpers::factory_implementation
 {
     struct ToolTipHelper : ToolTipHelperT<ToolTipHelper, implementation::ToolTipHelper>
-    {
-    };
+    {};
 }
