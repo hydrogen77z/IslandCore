@@ -6,7 +6,6 @@ namespace IslandCore
     {
         protected Application();
 
-        void InitializeXamlManager();
         Int32 RunMessageLoop();
 
         static Application Current{ get; };

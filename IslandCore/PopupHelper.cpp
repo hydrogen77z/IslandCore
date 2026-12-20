@@ -30,11 +30,11 @@ winrt::Windows::UI::Xaml::DependencyProperty PopupHelper::FixTeachingTipOpeningA
     return _FixTeachingTipOpeningAnimationProperty;
 }
 
-bool PopupHelper::GetIsThemeAware(winrt::Windows::UI::Xaml::DependencyObject const& element)
+bool PopupHelper::GetIsThemeAware(winrt::Windows::UI::Xaml::FrameworkElement const& element)
 {
     return element.GetValue(IsThemeAwareProperty()).as<bool>();
 }
-void PopupHelper::SetIsThemeAware(winrt::Windows::UI::Xaml::DependencyObject const& element, bool value)
+void PopupHelper::SetIsThemeAware(winrt::Windows::UI::Xaml::FrameworkElement const& element, bool value)
 {
     element.SetValue(IsThemeAwareProperty(), box_value(value));
 }
@@ -48,11 +48,11 @@ void PopupHelper::SetPopupName(winrt::Windows::UI::Xaml::DependencyObject const&
     element.SetValue(PopupNameProperty(), box_value(value));
 }
 
-bool PopupHelper::GetFixTeachingTipOpeningAnimation(winrt::Windows::UI::Xaml::DependencyObject const& element)
+bool PopupHelper::GetFixTeachingTipOpeningAnimation(winrt::Windows::UI::Xaml::FrameworkElement const& element)
 {
     return element.GetValue(FixTeachingTipOpeningAnimationProperty()).as<bool>();
 }
-void PopupHelper::SetFixTeachingTipOpeningAnimation(winrt::Windows::UI::Xaml::DependencyObject const& element, bool value)
+void PopupHelper::SetFixTeachingTipOpeningAnimation(winrt::Windows::UI::Xaml::FrameworkElement const& element, bool value)
 {
     element.SetValue(FixTeachingTipOpeningAnimationProperty(), box_value(value));
 }
@@ -65,9 +65,9 @@ using namespace winrt::Windows::UI::Xaml::Media;
 using namespace winrt::Windows::UI::Xaml::Controls;
 using namespace winrt::Windows::UI::Xaml::Controls::Primitives;
 
-static DependencyProperty TeachingTipInnerPopupProperty()
+static DependencyProperty InnerPopupProperty()
 {
-    static DependencyProperty _Property = DependencyProperty::RegisterAttached(L"TeachingTipInnerPopup", xaml_typename<Popup>(), xaml_typename<IslandCore::Helpers::PopupHelper>(), { nullptr });
+    static DependencyProperty _Property = DependencyProperty::RegisterAttached(L"InnerPopup", xaml_typename<Popup>(), xaml_typename<IslandCore::Helpers::PopupHelper>(), { nullptr });
 
     return _Property;
 }
@@ -76,62 +76,41 @@ static void OnIsThemeAwarePropertyChanged(DependencyObject const& element, Depen
 {
     if (auto newValue = args.NewValue().as<bool>())
     {
-        if (auto frameworkElement = element.try_as<FrameworkElement>())
-        {
-            auto token = new event_token;
-            *token = frameworkElement.Loaded([token](IInspectable const& sender, RoutedEventArgs const& args)
-            {
-                auto framework = sender.as<FrameworkElement>();
-                PopupHelper::EnableThemeAwareCore(framework);
+        auto frameworkElement = element.as<FrameworkElement>();
+        PopupHelper::EnableThemeAwareCore(frameworkElement);
 
-                framework.Loaded(*token);
-                delete token;
-            });
-        }
-    }
-}
-
-static void OnFixTeachingTipOpeningAnimationPropertyChanged(DependencyObject const& element, DependencyPropertyChangedEventArgs const& args)
-{
-    if (auto newValue = args.NewValue().as<bool>())
-    {
-        if (get_class_name(element) == L"Microsoft.UI.Xaml.Controls.TeachingTip")
-        {
-            auto teachingTip = element.as<ContentControl>();
-            auto token = new event_token{};
-            *token = teachingTip.Loaded([token](IInspectable const& sender, RoutedEventArgs const& args)
-            {
-                auto teachingTip = sender.as<ContentControl>();
-                PopupHelper::FixTeachingTipOpeningAnimationCore(teachingTip);
-
-                teachingTip.Loaded(*token);
-                delete token;
-            });
-        }
+        //auto frameworkElement = element.as<FrameworkElement>();
+        //
+        //auto token = new event_token;
+        //*token = frameworkElement.Loaded([token](IInspectable const& sender, RoutedEventArgs const& args)
+        //{
+        //    auto framework = sender.as<FrameworkElement>();
+        //    PopupHelper::EnableThemeAwareCore(framework);
+        //
+        //    framework.Loaded(*token);
+        //    delete token;
+        //});
     }
 }
 
 static void TryRegisterControlThemeChanged(FrameworkElement const& element, hstring const& popupName)
 {
-    if (auto popup = element.as<IControlProtected>().GetTemplateChild(popupName).try_as<Popup>())
+    element.ActualThemeChanged([popupName](FrameworkElement const& sender, IInspectable const& args)
     {
-        element.ActualThemeChanged([popupName](FrameworkElement const& sender, IInspectable const& args)
+        if (auto popup = sender.as<IControlProtected>().GetTemplateChild(popupName).try_as<Popup>())
         {
             auto theme = sender.ActualTheme();
-            auto popup = sender.as<IControlProtected>().GetTemplateChild(popupName).as<Popup>();
             popup.RequestedTheme(theme);
             if (auto frameworkChild = popup.Child().try_as<FrameworkElement>())
             {
                 frameworkChild.RequestedTheme(theme);
             }
-        });
-    }
+        }
+    });
 }
 
-static void TryRegisterTeachingTipClosedSetFocusEvent(IInspectable const& sender, IInspectable const& args)
-{
-    //SetFocus(0);
-}
+constexpr const wchar_t* _MUXC_NumberBox_ClassName = L"Microsoft.UI.Xaml.Controls.NumberBox";
+constexpr const wchar_t* _MUXC_TeachingTip_ClassName = L"Microsoft.UI.Xaml.Controls.TeachingTip";
 
 void PopupHelper::EnableThemeAwareCore(FrameworkElement const& element)
 {
@@ -160,40 +139,99 @@ void PopupHelper::EnableThemeAwareCore(FrameworkElement const& element)
     }
 
     auto typeName = get_class_name(element);
-    if (typeName == L"Microsoft.UI.Xaml.Controls.NumberBox")
+    if (typeName == _MUXC_NumberBox_ClassName)
     {
         TryRegisterControlThemeChanged(element, L"UpDownPopup");
         return;
     }
 }
 
-void PopupHelper::FixTeachingTipOpeningAnimationCore(ContentControl const& teachingtip)
+static void OnFixTeachingTipOpeningAnimationPropertyChanged(DependencyObject const& element, DependencyPropertyChangedEventArgs const& args)
 {
-    if (auto secondaryGrid = teachingtip.as<IControlProtected>().GetTemplateChild(L"TailOcclusionGrid").try_as<Grid>())
+    if (auto newValue = args.NewValue().as<bool>())
     {
-        secondaryGrid.Loading([teachingtip](FrameworkElement const& sender, IInspectable const& args)
+        if (get_class_name(element) == _MUXC_TeachingTip_ClassName)
         {
-            auto innerPopup = teachingtip.GetValue(TeachingTipInnerPopupProperty()).try_as<Popup>();
-            if (innerPopup == nullptr)
+            auto teachingTip = element.as<FrameworkElement>();
+            if (teachingTip.IsLoaded())
             {
-                if (auto xamlRoot = teachingtip.XamlRoot())
+                PopupHelper::FixTeachingTipOpeningAnimationCore(teachingTip);
+                return;
+            }
+
+            auto token = new event_token{};
+            *token = teachingTip.Loaded([token](IInspectable const& sender, RoutedEventArgs const& args)
+            {
+                auto teachingTip = sender.as<FrameworkElement>();
+                PopupHelper::FixTeachingTipOpeningAnimationCore(teachingTip);
+
+                teachingTip.Loaded(*token);
+                delete token;
+            });
+        }
+    }
+}
+
+void PopupHelper::FixTeachingTipOpeningAnimationCore(FrameworkElement const& teachingtip)
+{
+    //if (auto secondaryGrid = teachingtip.as<IControlProtected>().GetTemplateChild(L"TailOcclusionGrid").try_as<Grid>())
+    //{
+    //    secondaryGrid.Loading([teachingtip](FrameworkElement const& sender, IInspectable const& args)
+    //    {
+    //        if (auto innerPopup = teachingtip.GetValue(InnerPopupProperty()).try_as<Popup>())
+    //        {
+    //            // Fix Animation
+    //            innerPopup.Visibility(Visibility::Collapsed);
+    //            teachingtip.Dispatcher().RunAsync(CoreDispatcherPriority::Low, [innerPopup] { innerPopup.Visibility(Visibility::Visible); });
+    //        }
+    //        
+    //        if (auto xamlRoot = teachingtip.XamlRoot())
+    //        {
+    //            auto parent = VisualTreeHelper::GetParent(sender);
+    //            for (auto const& popup : VisualTreeHelper::GetOpenPopupsForXamlRoot(xamlRoot))
+    //            {
+    //                if (popup.Child() == parent)
+    //                {
+    //                    teachingtip.SetValue(InnerPopupProperty(), popup);
+    //
+    //                    // Fix Animation
+    //                    popup.Visibility(Visibility::Collapsed);
+    //                    teachingtip.Dispatcher().RunAsync(CoreDispatcherPriority::Low, [popup] { popup.Visibility(Visibility::Visible); });
+    //                    return;
+    //                }
+    //            }
+    //        }
+    //    });
+    //}
+
+    if (auto secondaryGrid = teachingtip.as<IControlProtected>().GetTemplateChild(L"TailOcclusionGrid").try_as<FrameworkElement>())
+    {
+        secondaryGrid.Loading([](FrameworkElement const& sender, IInspectable const& args)
+        {
+            if (auto innerPopup = sender.GetValue(InnerPopupProperty()).try_as<Popup>())
+            {
+                // Fix Animation
+                innerPopup.Visibility(Visibility::Collapsed);
+                sender.Dispatcher().RunAsync(CoreDispatcherPriority::Low, [innerPopup] { innerPopup.Visibility(Visibility::Visible); });
+                return;
+            }
+
+            if (auto xamlRoot = sender.XamlRoot())
+            {
+                auto parent = VisualTreeHelper::GetParent(sender);
+                for (auto const& popup : VisualTreeHelper::GetOpenPopupsForXamlRoot(xamlRoot))
                 {
-                    for (auto const& popup : VisualTreeHelper::GetOpenPopupsForXamlRoot(xamlRoot))
+                    if (popup.Child() == parent)
                     {
-                        if (popup.Child() == VisualTreeHelper::GetParent(sender))
-                        {
-                            teachingtip.SetValue(TeachingTipInnerPopupProperty(), popup);
-                            innerPopup = popup;
-                            innerPopup.Closed({ TryRegisterTeachingTipClosedSetFocusEvent });
-                            break;
-                        }
+                        sender.SetValue(InnerPopupProperty(), popup);
+
+                        // Fix Animation
+                        popup.Visibility(Visibility::Collapsed);
+                        sender.Dispatcher().RunAsync(CoreDispatcherPriority::Low, [popup] { popup.Visibility(Visibility::Visible); });
+                        return;
                     }
                 }
             }
-
-            innerPopup.Visibility(Visibility::Collapsed);
-            teachingtip.Dispatcher().RunAsync(CoreDispatcherPriority::Low, [innerPopup] { innerPopup.Visibility(Visibility::Visible); });
-            return;
         });
     }
 }

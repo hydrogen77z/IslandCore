@@ -26,6 +26,14 @@ using winrt::IslandCore::implementation::Window;
 static const wchar_t* _className = L"IslandCoreClass";
 static const wchar_t* _titleBarClassName = L"IslandCoreTitleClass";
 
+void Window_TakeFocusRequested(winrt::Windows::UI::Xaml::Hosting::DesktopWindowXamlSource const& sender, winrt::Windows::UI::Xaml::Hosting::DesktopWindowXamlSourceTakeFocusRequestedEventArgs const& args)
+{
+    if (args.Request().Reason() < winrt::Windows::UI::Xaml::Hosting::XamlSourceFocusNavigationReason::Left)
+    {
+        sender.NavigateFocus(args.Request());
+    }
+}
+
 Window::Window()
 {
     auto instance = GetModuleHandleW(nullptr);
@@ -64,13 +72,7 @@ Window::Window()
     interop->AttachToWindow(_hWnd);
     interop->get_WindowHandle(&_hWnd_Xaml_Island);
 
-    _windowXamlSource.TakeFocusRequested([](Windows::UI::Xaml::Hosting::DesktopWindowXamlSource const& sender, Windows::UI::Xaml::Hosting::DesktopWindowXamlSourceTakeFocusRequestedEventArgs const& args)
-    {
-        if (args.Request().Reason() < Windows::UI::Xaml::Hosting::XamlSourceFocusNavigationReason::Left)
-        {
-            sender.NavigateFocus(args.Request());
-        }
-    });
+    _windowXamlSource.TakeFocusRequested(Window_TakeFocusRequested);
 
     _styles = GetWindowLongPtr(_hWnd, GWL_STYLE);
     _currentDpi = GetDpiForWindow(_hWnd);

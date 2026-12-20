@@ -1,0 +1,109 @@
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+    <UsingTask TaskName="OverrideDefaultMainMethodTask" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+        <ParameterGroup>
+            <MainFileDirectory Required="true" />
+        </ParameterGroup>
+        <Task>
+            <Using Namespace="System" />
+            <Using Namespace="System.IO" />
+            <Using Namespace="System.Runtime" />
+            <Using Namespace="System.IO.Compression" />
+            <Using Namespace="System.Diagnostics" />
+            <Using Namespace="System.Linq" />
+            <Using Namespace="System.Threading" />
+            <Using Namespace="System.Text.RegularExpressions" />
+            <Code Type="Fragment" Language="cs">
+                <![CDATA[   
+var mainFile = Path.GetFullPath(MainFileDirectory) + "App.g.i.cs";
+
+if (!File.Exists(mainFile))
+{
+    Log.LogMessage(MessageImportance.High, $"File not found {mainFile}");
+    return true;
+}
+
+var oldContent = File.ReadAllText(mainFile);
+
+var pattern = """#if !DISABLE_XAML_GENERATED_MAIN\s*(.*?)\[(.+?)\](.*?)\s*#endif""";
+
+var replacement = """
+#if !DISABLE_XAML_GENERATED_MAIN
+    /// <summary>
+    /// Program class
+    /// IslandCore: Override the default main method and use a message loop instead of the Application.Start method.
+    /// </summary>
+    public static class Program
+    {
+        [$2]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.STAThread]
+        static int Main(string[] args)
+        {
+            var app = new App();
+            return app.RunMessageLoop();
+        }
+    }
+#endif
+""";
+
+var newContent = Regex.Replace(oldContent, pattern, replacement, RegexOptions.Singleline);
+
+File.WriteAllText(mainFile, newContent);
+Log.LogMessage(MessageImportance.High, $"Override default Main method -> {mainFile}.");
+      ]]>
+            </Code>
+        </Task>
+    </UsingTask>
+
+    <!-- Copy PRI to Native AOT publish directory -->
+    <Target Name="IncludePriInPublish" AfterTargets="CopyNativeBinary">
+        <ItemGroup>
+            <_UwpPriFiles Include="$(OutputPath)*.pri" />
+        </ItemGroup>
+        <Copy SourceFiles="@(_UwpPriFiles)" DestinationFolder="$(PublishDir)" SkipUnchangedFiles="true" />
+    </Target>
+
+    <!-- Copy Microsoft.UI.Xaml.dll to Native AOT publish directory -->
+    <Target Name="CopyWinUIComponentToPublishDir" AfterTargets="CopyNativeBinary">
+        <Copy SourceFiles="$(OutputPath)Microsoft.UI.Xaml.dll" DestinationFolder="$(PublishDir)" SkipUnchangedFiles="true"
+              Condition="Exists('$(OutputPath)Microsoft.UI.Xaml.dll')"/>
+    </Target>
+
+    <!-- Process the WinUI component -->
+    <Target Name="ProcessWinUIComponent" Condition="'$(DesignTimeBuild)' != 'true'" AfterTargets="ResolveAssemblyReferences">
+        <ItemGroup Condition="'$(RemoveWebView2Component)' == 'true'">
+            <!-- Remove WebView2 -->
+            <ReferencePath Remove="ReferencePath" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Core'" />
+            <ReferencePath Remove="ReferencePath" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Core.Projection'" />
+            <ReferenceCopyLocalPaths Remove="@(ReferenceCopyLocalPaths)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Core'" />
+            <ReferenceCopyLocalPaths Remove="@(ReferenceCopyLocalPaths)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Core.Projection'" />
+            <_ReferenceRelatedPaths Remove="@(_ReferenceRelatedPaths)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Core'" />
+            <_ReferenceRelatedPaths Remove="@(_ReferenceRelatedPaths)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Core.Projection'" />
+        </ItemGroup>
+
+        <ItemGroup>
+            <_WinUIProjectionDll Include="@(ReferencePath)" Condition="'%(Filename)%(Extension)' == 'Microsoft.UI.Xaml.Projection.dll'" />
+            
+            <!-- Remove XML PRI -->
+            <ReferenceCopyLocalPaths Remove="@(ReferenceCopyLocalPaths)" Condition="'%(Filename)' == 'Microsoft.UI.Xaml' And '%(Extension)' != '.winmd'" />
+            <_ReferenceRelatedPaths Remove="@(_ReferenceRelatedPaths)" Condition="'%(Filename)' == 'Microsoft.UI.Xaml' And '%(Extension)' != '.winmd'" />
+        </ItemGroup>
+
+        <ExtractWinUIRuntimeComponent Condition="@(_WinUIProjectionDll) != ''" WinUIReferencePath="@(_WinUIProjectionDll)" IntDir="$(IntermediateOutputPath)" Platform="$(Platform)">
+            <Output TaskParameter="WinUIDllPath" PropertyName="WinUIDllPath" />
+            <Output TaskParameter="WinUIPriPath" PropertyName="WinUIPriPath" />
+        </ExtractWinUIRuntimeComponent>
+
+        <ItemGroup Condition="@(_WinUIProjectionDll) != ''">
+            <_PriFile Include="$(WinUIPriPath)" Condition="Exists('$(WinUIPriPath)')" />
+
+            <ReferenceCopyLocalPaths Include="$(WinUIDllPath)" />
+            <ReferenceCopyLocalPaths Remove="@(ReferenceCopyLocalPaths)" Condition="'%(Extension)' == '.winmd'" />
+        </ItemGroup>
+    </Target>
+
+    <!-- Override default Main method -->
+    <Target Name="OverrideDefaultMainMethod" AfterTargets="MarkupCompilePass2">
+        <OverrideDefaultMainMethodTask MainFileDirectory="$(IntermediateOutputPath)" />
+    </Target>
+</Project>

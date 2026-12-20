@@ -16,11 +16,15 @@
 	<!--<GenerateRuntimeConfigurationFiles>false</GenerateRuntimeConfigurationFiles>
 	<GenerateDependencyFile>false</GenerateDependencyFile>-->
 	<ApplicationManifest>app.manifest</ApplicationManifest>
-	  
+
+      <SelfContained>false</SelfContained>
 	  <!-- Remove .xml -->
 	<AllowedReferenceRelatedFileExtensions>.allowedextension</AllowedReferenceRelatedFileExtensions>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x86'" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|arm64'" />
   <ItemGroup>
-    <PackageReference Include="IslandCore" Version="1.0.0" />
+    <PackageReference Include="IslandCore" Version="1.0.1" />
   </ItemGroup>
 </Project>

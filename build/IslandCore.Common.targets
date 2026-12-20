@@ -1,0 +1,251 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+    
+    <!-- Reference from: https://github.com/Blinue/Magpie -->
+    <!-- Reference from: https://learn.microsoft.com/zh-cn/visualstudio/msbuild/msbuild-roslyncodetaskfactory?view=visualstudio -->
+    <UsingTask TaskName="ExtractWinUIRuntimeComponent"
+           TaskFactory="RoslynCodeTaskFactory"
+           AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+        <ParameterGroup>
+            <WinUIReferencePath Required="true" />
+            <IntDir Required="true" />
+            <Platform Required="true" />
+            <WinUIDllPath Output="true" />
+            <WinUIPriPath Output="true" />
+        </ParameterGroup>
+        <Task>
+            <Using Namespace="System" />
+            <Using Namespace="System.IO" />
+            <Using Namespace="System.IO.Compression" />
+            <Using Namespace="System.Diagnostics" />
+            <Using Namespace="System.Linq" />
+            <Using Namespace="System.Threading" />
+            <Using Namespace="System.Xml.Linq" />
+            <Code Type="Fragment" Language="cs">
+                <![CDATA[
+                
+        var referencePath = Path.GetFullPath(WinUIReferencePath);
+        var libIndex = referencePath.LastIndexOf(@"\lib\", StringComparison.OrdinalIgnoreCase);
+
+        if (libIndex < 0)
+        {
+            throw new ArgumentException($"Unexpected WinUI reference path: {WinUIReferencePath}");
+        }
+
+        var winuiPkgDir = referencePath.Substring(0, libIndex);
+        var winuiPkgId = winuiPkgDir.Substring(winuiPkgDir.LastIndexOf('\\') + 1);
+
+        var isPrerelease = winuiPkgId.Contains("prerelease");
+
+        var extractedDir = Path.GetFullPath($"{IntDir}Extracted\\");
+
+        Directory.CreateDirectory(extractedDir);
+        Directory.SetCurrentDirectory(extractedDir);
+
+        WinUIDllPath = extractedDir + "Microsoft.UI.Xaml.dll";
+        WinUIPriPath = extractedDir + "Microsoft.UI.Xaml.pri";
+
+        var packageIdFile = "packageid.txt";
+        bool needExtract()
+        {
+            if (!File.Exists(packageIdFile))
+            {
+                return true;
+            }
+
+            if (File.ReadAllText(packageIdFile) != winuiPkgId)
+            {
+                return true;
+            }
+
+            foreach (string path in new string[] { "Microsoft.UI.Xaml.dll", "Microsoft.UI.Xaml.pri" })
+            {
+                if (!File.Exists(path))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        if (!needExtract())
+        {
+            Log.LogMessage(MessageImportance.High, $"Microsoft.UI.Xaml runtime component already extracted, skip.");
+            return true;
+        }
+
+        if (isPrerelease)
+        {
+            File.Copy($"{winuiPkgDir}\\runtimes\\win-{Platform}\\native\\Microsoft.UI.Xaml.dll", WinUIDllPath, true);
+            File.Copy($"{winuiPkgDir}\\runtimes\\win-{Platform}\\native\\Microsoft.UI.Xaml.pri", WinUIPriPath, true);
+        }
+        else
+        {
+            string appxPath = Directory.GetFiles($"{winuiPkgDir}\\tools\\AppX\\{Platform}\\Release\\", "*.appx")[0];
+            using (var appx = ZipFile.OpenRead(appxPath))
+            {
+                appx.GetEntry("Microsoft.UI.Xaml.dll").ExtractToFile("Microsoft.UI.Xaml.dll", true);
+                Log.LogMessage(MessageImportance.Normal, $"Extracted File: appxPath -> {WinUIDllPath}");
+
+                appx.GetEntry("resources.pri").ExtractToFile("Microsoft.UI.Xaml.pri", true);
+                Log.LogMessage(MessageImportance.Normal, $"Extracted File: appxPath -> {WinUIPriPath}");
+            }
+        }
+
+        File.WriteAllText(packageIdFile, winuiPkgId);
+
+        // Find makepri.exe
+        string makepriPath = null;
+        var programFilesX86Path = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+
+        foreach (string sdkDir in Directory.GetDirectories(Path.Combine(programFilesX86Path, "Windows Kits\\10\\bin")).OrderByDescending(p => p).Where(p => p.Contains("10.")))
+        {
+            string priExe = Path.Combine(sdkDir, $"{Platform}\\makepri.exe");
+            if (File.Exists(priExe))
+            {
+                makepriPath = priExe;
+                break;
+            }
+        }
+
+        if (makepriPath == null)
+        {
+            throw new FileNotFoundException("Not found makepri.exe");
+        }
+
+        Log.LogMessage(MessageImportance.Normal, $"Pri Path: {makepriPath}");
+
+        void RunProcess(string arguments, string errorMsg)
+        {
+            Process process = Process.Start(new ProcessStartInfo
+            {
+                FileName = makepriPath,
+                Arguments = arguments,
+                WorkingDirectory = extractedDir,
+                UseShellExecute = false
+            });
+            process.WaitForExit();
+
+            if (process.ExitCode != 0)
+            {
+                throw new Exception(errorMsg);
+            }
+        }
+
+        var info = new FileInfo(WinUIPriPath);
+        var oldSize = info.Length;
+
+        // Dump PRI to XML
+        RunProcess("dump /if Microsoft.UI.Xaml.pri /dt detailed /o", "Dump pri Failed.");
+
+        // Parse XML
+        var dumpFileName = "resources.pri.xml";
+        var xmlDocument = XDocument.Load(dumpFileName);
+
+        foreach (var resourceNode in xmlDocument.Descendants("NamedResource"))
+        {
+            var name = resourceNode.Attribute("name")?.Value;
+            if (name == null || !name.EndsWith(".xbf"))
+            {
+                continue;
+            }
+
+            // Only reverse 19h1 21h1
+            // "compact only exists in prerelease"
+            foreach (var key in new[] { "compact", "Compact", "v1", "rs2", "rs3", "rs4", "rs5" })
+            {
+                if (name.Contains(key))
+                {
+                    var base64Value = resourceNode.Descendants("Base64Value").FirstOrDefault();
+                    if (base64Value != null)
+                    {
+                        // Replace the content to Space (IA==)
+                        base64Value.Value = "IA==";
+                    }
+                    break;
+                }
+            }
+        }
+
+        xmlDocument.Save(dumpFileName);
+
+        var configFileName = "priconfig.xml";
+        var priconfigContent = @"<?xml version=""1.0"" encoding=""UTF-8"" standalone=""yes""?>
+<resources targetOsVersion=""10.0.0"" majorVersion=""1"">
+  <packaging>
+    <autoResourcePackage qualifier=""Scale"" />
+    <autoResourcePackage qualifier=""DXFeatureLevel"" />
+  </packaging>
+  <index startIndexAt=""" + dumpFileName + @""" root="""">
+    <default>
+      <qualifier name=""Language"" value=""en-US"" />
+      <qualifier name=""Contrast"" value=""standard"" />
+      <qualifier name=""Scale"" value=""200"" />
+      <qualifier name=""HomeRegion"" value=""001"" />
+      <qualifier name=""TargetSize"" value=""256"" />
+      <qualifier name=""LayoutDirection"" value=""LTR"" />
+      <qualifier name=""DXFeatureLevel"" value=""DX9"" />
+      <qualifier name=""Configuration"" value="""" />
+      <qualifier name=""AlternateForm"" value="""" />
+      <qualifier name=""Platform"" value=""UAP"" />
+    </default>
+    <indexer-config type=""priinfo"" emitStrings=""true"" emitPaths=""true"" emitEmbeddedData=""true"" />
+  </index>
+</resources>";
+        File.WriteAllText(configFileName, priconfigContent, Encoding.UTF8);
+
+        RunProcess("new /pr . /of Microsoft.UI.Xaml.pri /cf " + configFileName + " /in Microsoft.UI.Xaml /o", "Pack pri failed.");
+
+        var newInfo = new FileInfo(WinUIPriPath);
+        var newSize = newInfo.Length;
+
+        Log.LogMessage(MessageImportance.High, $"Trim resources {newInfo.Name}: {oldSize / 1024} KB -> {newSize / 1024} KB.");
+
+        File.Delete(dumpFileName);
+        File.Delete(configFileName);
+        return true;
+        
+                ]]>
+            </Code>
+        </Task>
+    </UsingTask>
+
+    <!-- In the PRI, App.xbf must be the root node of Files; otherwise, the program will not run. -->
+    <!-- https://github.com/microsoft/terminal/blob/a2bb3136bb52c253060aa281396dbd12316b33a6/src/cascadia/TerminalApp/TerminalAppLib.vcxproj#L458 -->
+    <Target Name="PlaceAppXbfAtRootOfResourceTree" AfterTargets="GetPackagingOutputs">
+        <ItemGroup>
+            <_RelocatedAppXamlData Include="@(PackagingOutputs)" Condition="'%(Filename)' == 'App' and ('%(Extension)' == '.xaml' or '%(Extension)' == '.xbf')" />
+            <PackagingOutputs Remove="@(_RelocatedAppXamlData)" />
+            <PackagingOutputs Include="@(_RelocatedAppXamlData)">
+                <TargetPath>%(Filename)%(Extension)</TargetPath>
+            </PackagingOutputs>
+        </ItemGroup>
+    </Target>
+
+    <!-- Merge to resources.pri -->
+    <Target Name="ComputeInputPriFiles" BeforeTargets="_GenerateProjectPriConfigurationFiles">
+        <ItemGroup>
+            <_PriFile Include="@(PackagingOutputs)" Condition="'%(Extension)' == '.pri' And ('%(Filename)%(Extension)' != '$(ProjectPriFileName)')" />
+        </ItemGroup>
+    </Target>
+
+    <!-- Remove XBF XAML File -->
+    <Target Name="RemoveXamlAndXbfFilesFromLocalCopy" AfterTargets="AddProcessedXamlFilesToCopyLocal">
+        <ItemGroup>
+            <_XamlFileItemsToRemoveFromAllChild Include="@(_AllChildProjectItemsWithTargetPath)" Condition="'%(Extension)' == '.xaml' or '%(Extension)' == '.xbf'">
+                <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+            </_XamlFileItemsToRemoveFromAllChild>
+
+            <_AllChildProjectItemsWithTargetPath Remove="@(_XamlFileItemsToRemoveFromAllChild)" />
+            <_AllChildProjectItemsWithTargetPath Include="@(_XamlFileItemsToRemoveFromAllChild)" />
+        </ItemGroup>
+    </Target>
+
+    <!-- Remove WinUI Noise Asset PNG -->
+    <Target Name="RemoveWinUIAssets" AfterTargets="AddPriPayloadFilesToCopyToOutputDirectoryItems">
+        <ItemGroup>
+            <_AllChildProjectItemsWithTargetPath Remove="@(_AllChildProjectItemsWithTargetPath)" Condition="$([System.String]::new('%(TargetPath)').StartsWith('Microsoft.UI.Xaml\'))" />
+        </ItemGroup>
+    </Target>
+</Project>

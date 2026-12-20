@@ -23,6 +23,15 @@ App::App()
 
 void App::OnIslandLaunched(Windows::ApplicationModel::Activation::LaunchActivatedEventArgs const& e)
 {
+    //auto window = Windows::UI::WindowManagement::AppWindow::TryCreateAsync();
+    //
+    //window.Completed([](Windows::Foundation::IAsyncOperation<Windows::UI::WindowManagement::AppWindow> const& asyncInfo, Windows::Foundation::AsyncStatus asyncStatus)
+    //{
+    //    Windows::UI::Xaml::Hosting::ElementCompositionPreview::SetAppWindowContent(asyncInfo.get(), Windows::UI::Xaml::Controls::Page{});
+    //    auto shown = asyncInfo.get().TryShowAsync().get();
+    //});
+
+    //IslandCore::Window a;
     Windows::UI::Xaml::ResourceDictionary styles;
     styles.Source(Windows::Foundation::Uri{ L"ms-appx:///BlankApp1/Styles.xaml" });
     Resources().MergedDictionaries().Append(styles);
@@ -33,7 +42,7 @@ void App::OnIslandLaunched(Windows::ApplicationModel::Activation::LaunchActivate
     
     _window.Content(BlankApp1::MainPage{});
     _window.Activate();
-
+    
     BlankApp1::MainPage page{};
     _window.Content(page);
     

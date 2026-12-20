@@ -1,14 +1,10 @@
 ﻿using IslandCore;
 using System;
-using System.Diagnostics;
 using System.Linq;
 using System.Threading;
-using Windows.ApplicationModel;
 using Windows.ApplicationModel.Activation;
 using Windows.System;
 using Windows.UI.Xaml;
-using Windows.UI.Xaml.Controls;
-using Windows.UI.Xaml.Navigation;
 
 namespace App1;
 
@@ -26,8 +22,6 @@ public sealed partial class App : IslandCore.Application
     public App()
     {
         _current = this;
-
-        InitializeXamlManager();
     }
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)

@@ -163,7 +163,8 @@
                     </CommandBar.SecondaryCommands>
                 </CommandBar>
 
-                <muxc:NumberBox Header="Enter an integer:"
+                <muxc:NumberBox x:Name="NumberBox1" 
+                                Header="Enter an integer:"
                                 Value="1"
                                 Foreground="{ThemeResource TextControlForeground}"
                                 SpinButtonPlacementMode="Compact"
@@ -180,8 +181,14 @@
                     </AutoSuggestBox.Items>
                 </AutoSuggestBox>
 
-                <muxc:TeachingTip x:Name="Tips" island:PopupHelper.FixTeachingTipOpeningAnimation="True" Closed="Tips_Closing">
-                    <TextBlock Text="Teaching Tip" />
+                <muxc:TeachingTip x:Name="Tips" island:PopupHelper.FixTeachingTipOpeningAnimation="True" Target="{x:Bind NumberBox1}" IsLightDismissEnabled="True" Closed="Tips_Closing">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="Teaching Tip" />
+                        <StackPanel Spacing="8" Orientation="Horizontal">
+                            <TextBox PlaceholderText="Placeholder1" />
+                            <TextBox PlaceholderText="Placeholder2" />
+                        </StackPanel>
+                    </StackPanel>
                 </muxc:TeachingTip>
             </StackPanel>
         </muxc:NavigationView>

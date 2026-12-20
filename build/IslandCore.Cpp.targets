@@ -1,0 +1,137 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+    <UsingTask TaskName="OverrideDefaultMainMethodTask" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+        <ParameterGroup>
+            <MainFileDirectory Required="true" />
+        </ParameterGroup>
+        <Task>
+            <Using Namespace="System" />
+            <Using Namespace="System.IO" />
+            <Using Namespace="System.Runtime" />
+            <Using Namespace="System.IO.Compression" />
+            <Using Namespace="System.Diagnostics" />
+            <Using Namespace="System.Linq" />
+            <Using Namespace="System.Threading" />
+            <Using Namespace="System.Text.RegularExpressions" />
+            <Code Type="Fragment" Language="cs">
+                <![CDATA[   
+var mainFile = Path.GetFullPath(MainFileDirectory) + "App.xaml.g.hpp";
+
+if (!File.Exists(mainFile))
+{
+    Log.LogMessage(MessageImportance.High, $"File not found {mainFile}");
+    return true;
+}
+
+var oldContent = File.ReadAllText(mainFile);
+
+var pattern = """#ifndef DISABLE_XAML_GENERATED_MAIN\s*(.*?)::winrt::make<(.*?)>(.*?)\s*#endif""";
+
+var replacement = """
+#ifndef DISABLE_XAML_GENERATED_MAIN
+// IslandCore: Override the default main method and use a message loop instead of the Application.Start method.
+int CALLBACK wWinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ PWSTR, _In_ int)
+{
+    winrt::init_apartment(winrt::apartment_type::single_threaded);
+
+    auto app = winrt::make<$2>();
+    return app.RunMessageLoop();
+}
+#endif
+""";
+
+var newContent = Regex.Replace(oldContent, pattern, replacement, RegexOptions.Singleline);
+
+File.WriteAllText(mainFile, newContent);
+Log.LogMessage(MessageImportance.High, $"Override default Main method -> {mainFile}.");
+      ]]>
+            </Code>
+        </Task>
+    </UsingTask>
+
+    <!-- Import Microsoft.AppXPackage.Targets to generate PRI files -->
+    <Import Project="$(MsAppxPackageTargets)" />
+
+    <!-- Process the WinUI component -->
+    <Target Name="ProcessWinUIComponent" Condition="'$(DesignTimeBuild)' != 'true'" AfterTargets="ResolveAssemblyReferences">
+        <ItemGroup Condition="'$(RemoveWebView2Component)' == 'true'">
+            <!-- Remove WebView2 -->
+            <ReferencePath Remove="ReferencePath" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Core'" />
+            <ReferenceCopyLocalPaths Remove="@(ReferenceCopyLocalPaths)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Core'" />
+            <_ReferenceRelatedPaths Remove="@(_ReferenceRelatedPaths)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Core'" />
+        </ItemGroup>
+
+        <ItemGroup>
+            <_WinUIWinMDFile Include="@(ReferencePath)" Condition="'%(Filename)%(Extension)' == 'Microsoft.UI.Xaml.winmd'" />
+
+            <!-- Remove XML PRI -->
+            <ReferenceCopyLocalPaths Remove="@(ReferenceCopyLocalPaths)" Condition="'%(Filename)' == 'Microsoft.UI.Xaml' And '%(Extension)' != '.winmd'" />
+            <_ReferenceRelatedPaths Remove="@(_ReferenceRelatedPaths)" Condition="'%(Filename)' == 'Microsoft.UI.Xaml' And '%(Extension)' != '.winmd'" />
+        </ItemGroup>
+
+        <ExtractWinUIRuntimeComponent Condition="'@(_WinUIWinMDFile)' != ''" WinUIReferencePath="@(_WinUIWinMDFile)" IntDir="$(IntDir)" Platform="$(Platform)">
+            <Output TaskParameter="WinUIDllPath" PropertyName="WinUIDllPath" />
+            <Output TaskParameter="WinUIPriPath" PropertyName="WinUIPriPath" />
+        </ExtractWinUIRuntimeComponent>
+
+        <ItemGroup Condition="'@(_WinUIWinMDFile)' != ''">
+            <!-- Add Microsoft.UI.Xaml Assembly -->
+            <ReferencePath Remove="@(_WinUIWinMDFile)" />
+            <ReferencePath Include="@(_WinUIWinMDFile)">
+                <CopyLocal>false</CopyLocal>
+                <Implementation>$(WinUIDllPath)</Implementation>
+            </ReferencePath>
+
+            <ReferenceCopyLocalPaths Include="$(WinUIDllPath)" />
+            <ReferenceCopyLocalPaths Remove="@(ReferenceCopyLocalPaths)" Condition="'%(Extension)' == '.winmd'" />
+
+            <!-- No need to copy to the output folder -->
+            <_ReferenceRelatedPaths Include="$(WinUIPriPath)">
+                <CopyLocal>false</CopyLocal>
+                <Implicit>true</Implicit>
+                <Private>false</Private>
+            </_ReferenceRelatedPaths>
+        </ItemGroup>
+    </Target>
+
+    <!-- Reg-free WinRT: https://blogs.windows.com/windowsdeveloper/2019/04/30/enhancing-non-packaged-desktop-apps-using-windows-runtime-components/ -->
+    <!-- Reference: https://github.com/microsoft/terminal/blob/a2bb3136bb52c253060aa281396dbd12316b33a6/build/rules/GenerateSxsManifestsFromWinmds.targets -->
+    <PropertyGroup>
+        <_ManifestsDir>$(IntDir)Manifests\</_ManifestsDir>
+    </PropertyGroup>
+    <Target Name="_MapWinmdsToManifestFiles" DependsOnTargets="ResolveAssemblyReferences">
+        <ItemGroup>
+            <_RegFreeWinmdManifest Include="@(ReferencePath->'$(_ManifestsDir)%(FileName).manifest')" Condition="'%(ReferencePath.IsSystemReference)' != 'true' And '%(ReferencePath.WinMDFile)' == 'true' And '%(ReferencePath.ReferenceSourceTarget)' == 'ResolveAssemblyReference' And '%(ReferencePath.Implementation)' != ''">
+                <WinMDPath>%(ReferencePath.FullPath)</WinMDPath>
+                <Implementation>$([System.IO.Path]::GetFileName('%(ReferencePath.Implementation)'))</Implementation>
+            </_RegFreeWinmdManifest>
+            
+            <_RegFreeWinmdProjectReference Condition="'%(_ResolvedNativeProjectReferencePaths.ProjectType)' != 'StaticLibrary' And '%(_ResolvedNativeProjectReferencePaths.DeploymentContent)' != 'false'" Include="@(_ResolvedNativeProjectReferencePaths->WithMetadataValue('FileType','winmd')->'%(RootDir)%(Directory)%(TargetPath)')" />
+            <FileReads Include="@(_RegFreeWinmdProjectReference)" />
+            <_RegFreeWinmdManifest Include="@(_RegFreeWinmdProjectReference->'$(_ManifestsDir)%(FileName).manifest')">
+                <WinMDPath>%(Identity)</WinMDPath>
+            </_RegFreeWinmdManifest>
+        </ItemGroup>
+    </Target>
+    <Target Name="_GenerateAdditionalWinmdManifests" Inputs="%(_RegFreeWinmdManifest.WinMDPath)" Outputs="@(_RegFreeWinmdManifest)" BeforeTargets="Link" DependsOnTargets="_MapWinmdsToManifestFiles">
+        <MakeDir Directories="$(_ManifestsDir)" />
+        
+        <Message Importance="high" Text="Process Included Component: %(_RegFreeWinmdManifest.Implementation)" />
+        <Message Importance="high" Text="Merge Manifest -&gt; %(_RegFreeWinmdManifest.Identity)" />
+
+        <Exec Command="mt.exe -nologo -winmd:&quot;%(_RegFreeWinmdManifest.WinMDPath)&quot; -dll:%(_RegFreeWinmdManifest.Implementation) -out:&quot;%(_RegFreeWinmdManifest.Identity)&quot;" />
+        <ItemGroup>
+            <Manifest Include="@(_RegFreeWinmdManifest)" />
+        </ItemGroup>
+    </Target>
+
+    <!-- Remove project winmd from the output -->
+    <PropertyGroup>
+        <CppWinRTProjectWinMD>$(CppWinRTMergedDir)\$(RootNamespace).winmd</CppWinRTProjectWinMD>
+    </PropertyGroup>
+
+    <!-- Override default Main method -->
+    <Target Name="OverrideDefaultMainMethod" AfterTargets="MarkupCompilePass2">
+        <OverrideDefaultMainMethodTask MainFileDirectory="$(GeneratedFilesDir)" />
+    </Target>
+</Project>

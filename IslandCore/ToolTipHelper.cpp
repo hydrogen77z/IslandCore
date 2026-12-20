@@ -25,7 +25,7 @@ void ToolTipHelper::SetIsThemeAware(winrt::Windows::UI::Xaml::DependencyObject c
 {
     element.SetValue(IsThemeAwareProperty(), box_value(value));
 }
-void ToolTipHelper::SetNewDefaultToolTipStyle()
+void ToolTipHelper::SetExtendedToolTipStyle()
 {
     auto style = Application::Current().Resources().Lookup(box_value(L"DefaultToolTipStyle")).as<Windows::UI::Xaml::Style>();
 
@@ -43,7 +43,7 @@ void ToolTipHelper::SetGlobalToolTipThemeProvider(winrt::Windows::UI::Xaml::Fram
         return;
     }
 #endif
-    SetNewDefaultToolTipStyle();
+    SetExtendedToolTipStyle();
     _GlobalProvider = element;
 }
 

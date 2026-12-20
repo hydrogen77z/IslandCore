@@ -1,9 +1,5 @@
 ﻿using IslandCore.Helpers;
 using System;
-using System.Buffers;
-using Windows.ApplicationModel.Core;
-using Windows.UI;
-using Windows.UI.ViewManagement;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 
@@ -18,7 +14,7 @@ public sealed partial class MainPage : Page
     {
         InitializeComponent();
 
-        XamlSourceTransparencyHelper.IsBackgroundTransparent = true;
+        XamlSourceHelper.IsBackgroundTransparent = true;
 
         App._current._window.WindowBackdropType = IslandCore.WindowBackdropType.Mica;
     }

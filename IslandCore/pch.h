@@ -19,6 +19,7 @@
 #include <winrt/Windows.UI.ViewManagement.h>
 
 #include <winrt/Windows.UI.Composition.h>
+#include <winrt/Windows.UI.WindowManagement.h>
 
 #include <winrt/Windows.UI.Xaml.h>
 #include <winrt/Windows.UI.Xaml.Media.h>

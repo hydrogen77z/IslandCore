@@ -18,7 +18,7 @@ App::App()
     });
 #endif
 
-    InitializeXamlManager();
+    //InitializeXamlManager();
 }
 
 void App::OnIslandLaunched(winrt::Windows::ApplicationModel::Activation::LaunchActivatedEventArgs const& e)

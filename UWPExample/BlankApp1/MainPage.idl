@@ -1,4 +1,4 @@
-namespace BlankApp1
+﻿namespace BlankApp1
 {
     [default_interface]
     runtimeclass MainPage : Windows.UI.Xaml.Controls.Page
@@ -6,5 +6,6 @@ namespace BlankApp1
         MainPage();
 
         Windows.UI.Xaml.Controls.Button TestButton{ get; };
+        Microsoft.UI.Xaml.Controls.NumberBox NumberBox1{ get; };
     }
 }

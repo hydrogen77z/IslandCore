@@ -1,9 +1,9 @@
-#pragma once
-#include "Helpers.XamlSourceTransparencyHelper.g.h"
+﻿#pragma once
+#include "Helpers.XamlSourceHelper.g.h"
 
 namespace winrt::IslandCore::Helpers::implementation
 {
-    struct XamlSourceTransparencyHelper
+    struct XamlSourceHelper
     {
         static bool IsBackgroundTransparent();
         static void IsBackgroundTransparent(bool value);
@@ -13,7 +13,7 @@ namespace winrt::IslandCore::Helpers::implementation
 }
 namespace winrt::IslandCore::Helpers::factory_implementation
 {
-    struct XamlSourceTransparencyHelper : XamlSourceTransparencyHelperT<XamlSourceTransparencyHelper, implementation::XamlSourceTransparencyHelper>
+    struct XamlSourceHelper : XamlSourceHelperT<XamlSourceHelper, implementation::XamlSourceHelper>
     {
     };
 }

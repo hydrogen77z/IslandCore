@@ -17,7 +17,7 @@
     <ClCompile Include="WindowActivatedEventArgs.cpp" />
     <ClCompile Include="WindowClosingEventArgs.cpp" />
     <ClCompile Include="WindowSizeChangedEventArgs.cpp" />
-    <ClCompile Include="XamlSourceTransparencyHelper.cpp">
+    <ClCompile Include="XamlSourceHelper.cpp">
       <Filter>Helpers</Filter>
     </ClCompile>
     <ClCompile Include="Generated Files\module.g.cpp" />
@@ -41,7 +41,7 @@
     <ClInclude Include="WindowActivatedEventArgs.h" />
     <ClInclude Include="WindowClosingEventArgs.h" />
     <ClInclude Include="WindowSizeChangedEventArgs.h" />
-    <ClInclude Include="XamlSourceTransparencyHelper.h">
+    <ClInclude Include="XamlSourceHelper.h">
       <Filter>Helpers</Filter>
     </ClInclude>
   </ItemGroup>
@@ -54,7 +54,7 @@
     <Midl Include="ToolTipHelper.idl">
       <Filter>Helpers</Filter>
     </Midl>
-    <Midl Include="XamlSourceTransparencyHelper.idl">
+    <Midl Include="XamlSourceHelper.idl">
       <Filter>Helpers</Filter>
     </Midl>
   </ItemGroup>

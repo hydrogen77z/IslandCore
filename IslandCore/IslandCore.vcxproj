@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <Import Project="..\packages\Microsoft.Windows.CppWinRT.3.0.260818.1\build\native\Microsoft.Windows.CppWinRT.props" Condition="Exists('..\packages\Microsoft.Windows.CppWinRT.3.0.260818.1\build\native\Microsoft.Windows.CppWinRT.props')" />
   <PropertyGroup Label="Globals">
@@ -85,7 +85,7 @@
   </ImportGroup>
   <ItemGroup>
     <!-- SDK Reference -->
-    <SDKReference Include="WindowsDesktop, Version=10.0.26100.0" />
+    <SDKReference Include="WindowsDesktop, Version=$(WindowsTargetPlatformVersion)" />
   </ItemGroup>
   <ImportGroup Label="PropertySheets">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
@@ -159,7 +159,7 @@
     <ClInclude Include="WindowActivatedEventArgs.h" />
     <ClInclude Include="WindowClosingEventArgs.h" />
     <ClInclude Include="WindowSizeChangedEventArgs.h" />
-    <ClInclude Include="XamlSourceTransparencyHelper.h" />
+    <ClInclude Include="XamlSourceHelper.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Application.cpp" />
@@ -177,7 +177,7 @@
     <ClCompile Include="WindowActivatedEventArgs.cpp" />
     <ClCompile Include="WindowClosingEventArgs.cpp" />
     <ClCompile Include="WindowSizeChangedEventArgs.cpp" />
-    <ClCompile Include="XamlSourceTransparencyHelper.cpp" />
+    <ClCompile Include="XamlSourceHelper.cpp" />
   </ItemGroup>
   <ItemGroup>
     <None Include="IslandCore.def" />
@@ -189,7 +189,7 @@
     <Midl Include="PopupHelper.idl" />
     <Midl Include="ToolTipHelper.idl" />
     <Midl Include="Window.idl" />
-    <Midl Include="XamlSourceTransparencyHelper.idl" />
+    <Midl Include="XamlSourceHelper.idl" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

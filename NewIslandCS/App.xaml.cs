@@ -1,11 +1,23 @@
-﻿using System;
-using System.Threading;
-using Windows.System;
+﻿using System.Threading;
 using Windows.ApplicationModel.Activation;
-using IslandCore;
-using IslandCore.Helpers;
+using Windows.System;
 
 namespace NewIslandCS;
+
+public static class Programz
+{
+    [global::System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Windows.UI.Xaml.Build.Tasks", " 10.0.26100.9457")]
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+    [global::System.STAThread]
+    static int aMain(string[] args)
+    {
+        var app = new App();
+
+        int re = app.RunMessageLoop();
+
+        return re;
+    }
+}
 
 public sealed partial class App : IslandCore.Application
 {
@@ -14,9 +26,6 @@ public sealed partial class App : IslandCore.Application
     public App()
     {
         InitializeComponent();
-
-        // This line of code is responsible for initialization.
-        InitializeXamlManager();
     }
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)

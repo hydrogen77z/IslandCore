@@ -9,7 +9,7 @@ namespace winrt::IslandCore::Helpers::implementation
         static bool GetIsThemeAware(winrt::Windows::UI::Xaml::DependencyObject const& element);
         static void SetIsThemeAware(winrt::Windows::UI::Xaml::DependencyObject const& element, bool value);
 
-        static void SetNewDefaultToolTipStyle();
+        static void SetExtendedToolTipStyle();
         static void SetGlobalToolTipThemeProvider(winrt::Windows::UI::Xaml::FrameworkElement const& element);
 
         static winrt::Windows::UI::Xaml::FrameworkElement _GlobalProvider;

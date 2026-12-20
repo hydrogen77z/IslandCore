@@ -9,7 +9,19 @@ MainPage::MainPage()
 {
     InitializeComponent();
 
-    IslandCore::Helpers::XamlSourceTransparencyHelper::IsBackgroundTransparent(true);
+    //NumberBox1().ActualThemeChanged([this](FrameworkElement const& sender, IInspectable const& args)
+    //{
+    //    auto theme = sender.ActualTheme();
+    //    auto popup = sender.as<Windows::UI::Xaml::Controls::IControlProtected>().GetTemplateChild(L"UpDownPopup").as<Windows::UI::Xaml::Controls::Primitives::Popup>();
+    //    popup.RequestedTheme(theme);
+    //    if (auto frameworkChild = popup.Child().try_as<FrameworkElement>())
+    //    {
+    //        frameworkChild.RequestedTheme(theme);
+    //    }
+    //});
+    //IslandCore::Helpers::PopupHelper::SetIsThemeAware(NumberBox1(), true);
+
+    IslandCore::Helpers::XamlSourceHelper::IsBackgroundTransparent(true);
     //Microsoft::UI::Xaml::Controls::BackdropMaterial::SetApplyToRootOrPageBackground(*this, true);
 
     auto const& window = App::_current->_window;
@@ -20,7 +32,7 @@ MainPage::MainPage()
     //ResetBackground(false);
 
     // Important
-    IslandCore::Helpers::ToolTipHelper::SetNewDefaultToolTipStyle();
+    IslandCore::Helpers::ToolTipHelper::SetExtendedToolTipStyle();
     IslandCore::Helpers::ToolTipHelper::SetGlobalToolTipThemeProvider(*this);
 
     //Windows::ApplicationModel::Resources::ResourceLoader loader;
@@ -70,9 +82,19 @@ void MainPage::NewThreadMethod()
 
 }
 
-void MainPage::Button_Click_1(winrt::Windows::Foundation::IInspectable const& sender, winrt::Windows::UI::Xaml::RoutedEventArgs const& e)
+winrt::Windows::Foundation::IAsyncAction MainPage::Button_Click_1(winrt::Windows::Foundation::IInspectable const& sender, winrt::Windows::UI::Xaml::RoutedEventArgs const& e)
 {
-    Tips().IsOpen(true);
+    Windows::UI::WindowManagement::AppWindow window = co_await Windows::UI::WindowManagement::AppWindow::TryCreateAsync();
+    Windows::UI::Xaml::Hosting::ElementCompositionPreview::SetAppWindowContent(window, Windows::UI::Xaml::Controls::Page{});
+    auto shown = co_await window.TryShowAsync();
+    OutputDebugStringW(L"Test");
+    //window.Completed([](Windows::Foundation::IAsyncOperation<Windows::UI::WindowManagement::AppWindow> const& asyncInfo, Windows::Foundation::AsyncStatus asyncStatus)
+    //{
+    //    Windows::UI::Xaml::Hosting::ElementCompositionPreview::SetAppWindowContent(asyncInfo.get(), Windows::UI::Xaml::Controls::Page{});
+    //    auto shown = asyncInfo.get().TryShowAsync().get();
+    //});
+
+    //Tips().IsOpen(true);
 }
 
 void MainPage::ThemeComboBox_DropDownOpened(winrt::Windows::Foundation::IInspectable const& sender, winrt::Windows::Foundation::IInspectable const& e)

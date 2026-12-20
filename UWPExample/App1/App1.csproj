@@ -14,10 +14,12 @@
 	<!--<PublishProfile>win-$(Platform).pubxml</PublishProfile>
     <EnableMsixTooling>false</EnableMsixTooling>-->
 
+      <CsWinRTIncludes>IslandCore</CsWinRTIncludes>
+      <CsWinRTGeneratedFilesDir>$(OutDir)</CsWinRTGeneratedFilesDir>
+      
 	<SelfContained>false</SelfContained>
 	<!-- Properties -->
-
-	  <RemoveWebView2Component>true</RemoveWebView2Component>
+    <RemoveWebView2Component>true</RemoveWebView2Component>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x86'" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" />
@@ -30,13 +32,13 @@
     <PackageReference Include="Microsoft.Windows.CsWinRT" Version="2.3.1" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\IslandCore\IslandCore.vcxproj" />
-  </ItemGroup>
-  <ItemGroup>
     <Folder Include="Styles\" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\IslandCore\IslandCore.vcxproj" />
+  </ItemGroup>
 
-	<Import Project="..\..\IslandCore.props" />
-	<Import Project="..\..\IslandCore.targets" />
+	<Import Project="..\..\build\IslandCore.props" />
+	<Import Project="..\..\build\IslandCore.targets" />
 
 </Project>
