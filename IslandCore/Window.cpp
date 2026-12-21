@@ -2,24 +2,7 @@
 #include "Application.h"
 #include "Window.h"
 #include "Window.g.cpp"
-#include <inspectable.h>
 #include <windows.ui.xaml.hosting.desktopwindowxamlsource.h>
-
-DECLARE_INTERFACE_IID_(IFrameworkApplicationPrivate, IInspectable, "B3AB45D8-6A4E-4E76-A00D-32D4643A9F1A")
-{
-    //STDMETHOD(StartOnCurrentThread)(void* callback) PURE;
-    //STDMETHOD(CreateIsland)(void** island) PURE;
-    //STDMETHOD(CreateIslandWithAppWindow)(void* app_window, void** island) PURE;
-    //STDMETHOD(CreateIslandWithContentBridge)(void* owner, void* content_bridge, void** island) PURE;
-    //STDMETHOD(RemoveIsland)(void* island) PURE;
-    STDMETHOD(Reversed3)() PURE;
-    STDMETHOD(Reversed4)() PURE;
-    STDMETHOD(Reversed5)() PURE;
-    STDMETHOD(Reversed6)() PURE;
-    STDMETHOD(Reversed7)() PURE;
-
-    STDMETHOD(SetSynchronizationWindow)(HWND hwnd) PURE;
-};
 
 using winrt::IslandCore::implementation::Window;
 
@@ -67,14 +50,13 @@ Window::Window()
     _hWnd = CreateWindowExW(WS_EX_NOREDIRECTIONBITMAP, _className, nullptr, WS_OVERLAPPEDWINDOW,
                             CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, nullptr, nullptr, instance, this);
 
-    _windowXamlSource.Windows::UI::Xaml::Hosting::DesktopWindowXamlSource::DesktopWindowXamlSource();
     auto interop = _windowXamlSource.as<IDesktopWindowXamlSourceNative2>();
     interop->AttachToWindow(_hWnd);
     interop->get_WindowHandle(&_hWnd_Xaml_Island);
 
     _windowXamlSource.TakeFocusRequested(Window_TakeFocusRequested);
 
-    _styles = GetWindowLongPtr(_hWnd, GWL_STYLE);
+    _styles = static_cast<DWORD>(GetWindowLongPtr(_hWnd, GWL_STYLE));
     _currentDpi = GetDpiForWindow(_hWnd);
     _dispatcher = Windows::System::DispatcherQueue::GetForCurrentThread();
     _ClosedFromApplication = Application::_current->AddWindow({ this, &Window::OnClosedFromApplication });
@@ -95,15 +77,12 @@ Window::Window()
     _rootContainer.Children().Append(_captionButtons);
     _windowXamlSource.Content(_rootContainer);
 
-    IslandHelper::SetWindowTheme(_hWnd, Application::_current->RequestedTheme() == Windows::UI::Xaml::ApplicationTheme::Light);
+    IslandHelper::SetWindowTheme(_hWnd, Application::_current->RequestedTheme() == Windows::UI::Xaml::ApplicationTheme::Dark);
     //UpdateExtendedFrameSize();
     UpdateWindowPosition();
 
     IslandHelper::GetCurrentCoreHWnd(&_hWnd_Core);
-    if ((_interface = implementation::Application::_current->try_as<IFrameworkApplicationPrivate>().get()))
-    {
-        IslandHelper::EnableResizeSync(_hWnd, TRUE);
-    }
+    IslandHelper::EnableResizeSync(_hWnd, TRUE);
 }
 
 void Window::SetXamlIslandSize(int width, int height) const
@@ -215,10 +194,7 @@ LRESULT Window::WindowProc(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lParam)
                     }
                 }
 
-                if (_interface)
-                {
-                    reinterpret_cast<IFrameworkApplicationPrivate*>(_interface)->SetSynchronizationWindow(_hWnd);
-                }
+                IslandHelper::SetSyncWindow(_hWnd);
             }
             return 0;
         }
@@ -272,7 +248,7 @@ LRESULT Window::WindowProc(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lParam)
                 break;
             }
 
-            if (auto result = OnNcHitTest({ LOWORD(lParam), HIWORD(lParam) }); result != -1)
+            if (auto result = OnNcHitTest({ GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam) }); result != -1)
             {
                 return result;
             }
@@ -300,9 +276,10 @@ LRESULT Window::WindowProc(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lParam)
         }
         case WM_ACTIVATE:
         {
-            _isActivated = LOWORD(wParam);
+            auto state = LOWORD(wParam);
+            _isActivated = state != WA_INACTIVE;
             SetCaptionActivated();
-            OnActivatedChanged(wParam);
+            OnActivatedChanged(state);
             return 0;
         }
         case WM_GETMINMAXINFO:
@@ -327,7 +304,7 @@ LRESULT Window::WindowProc(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lParam)
             {
                 if (_windowXamlSource)
                 {
-                    auto reason = (GetKeyState(VK_SHIFT) & 0x80) ? Windows::UI::Xaml::Hosting::XamlSourceFocusNavigationReason::Last : Windows::UI::Xaml::Hosting::XamlSourceFocusNavigationReason::First;
+                    auto reason = (GetKeyState(VK_SHIFT) < 0) ? Windows::UI::Xaml::Hosting::XamlSourceFocusNavigationReason::Last : Windows::UI::Xaml::Hosting::XamlSourceFocusNavigationReason::First;
                     _windowXamlSource.NavigateFocus(Windows::UI::Xaml::Hosting::XamlSourceFocusNavigationRequest{ reason });
                 }
                 return 0;
@@ -356,24 +333,24 @@ LRESULT Window::WindowProc(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lParam)
                 POINT pt{ LOWORD(lParam), HIWORD(lParam) };
                 RECT rect;
                 GetWindowRect(_hWnd_TitleBar, &rect);
-
+            
                 if (!PtInRect(&rect, pt))
                 {
                     break;
                 }
-
+            
                 HMENU systemMenu = GetSystemMenu(_hWnd, FALSE);
-
-                auto set_info = [systemMenu](UINT item, bool enabled)
+                MENUITEMINFO menuInfo
                 {
-                    MENUITEMINFO info
-                    {
-                        .cbSize = sizeof(MENUITEMINFO),
-                        .fMask = MIIM_STATE,
-                        .fType = MFT_STRING,
-                        .fState = (UINT)(enabled ? MF_ENABLED : MF_DISABLED)
-                    };
-                    SetMenuItemInfoW(systemMenu, item, FALSE, &info);
+                    .cbSize = sizeof(MENUITEMINFO),
+                    .fMask = MIIM_STATE,
+                    .fType = MFT_STRING,
+                };
+            
+                auto set_info = [systemMenu, &menuInfo](UINT item, bool enabled)
+                {
+                    menuInfo.fState = enabled ? MF_ENABLED : MF_DISABLED;
+                    SetMenuItemInfoW(systemMenu, item, FALSE, &menuInfo);
                 };
                 set_info(SC_RESTORE, _isMaximized);
                 set_info(SC_MOVE, !_isMaximized);
@@ -382,7 +359,7 @@ LRESULT Window::WindowProc(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lParam)
                 set_info(SC_MAXIMIZE, !_isMaximized);
                 set_info(SC_CLOSE, true);
                 SetMenuDefaultItem(systemMenu, -1, FALSE);
-
+            
                 if (auto command = TrackPopupMenu(systemMenu, TPM_RETURNCMD, pt.x, pt.y, 0, _hWnd, nullptr); command > 0)
                 {
                     PostMessage(_hWnd, WM_SYSCOMMAND, command, 0);
@@ -406,6 +383,14 @@ LRESULT Window::WindowProc(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lParam)
         {
             // Release Resources
             //_windowXamlSource.Close();
+            return 0;
+        }
+        case WM_THEMECHANGED:
+        {
+            return 0;
+        }
+        case WM_DWMCOLORIZATIONCOLORCHANGED:
+        {
             return 0;
         }
     }

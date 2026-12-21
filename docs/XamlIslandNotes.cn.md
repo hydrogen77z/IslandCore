@@ -234,10 +234,28 @@ ToolTip的逻辑更加复杂，如果控件本身通过ToolTipService.ToolTip附
 
 ### IFrameworkApplicationPrivate
 
-> IFrameworkApplicationPrivate是一个未公开的接口，Windows.UI.Xaml.Application可支持此接口，  
-Guid=**B3AB45D8-6A4E-4E76-A00D-32D4643A9F1A**，继承于IInspectable
+> IFrameworkApplicationPrivate是一个未公开的接口，在Windows.UI.Xaml.dll中有定义，Windows.UI.Xaml.Application可支持此接口，  
+Guid=**B3AB45D8-6A4E-4E76-A00D-32D4643A9F1A**，继承于IInspectable。
 
-详细声明：
+Windows.UI.Xaml.pdb 符号文件中的结构原型：
+
+    struct /*VFT*/ Windows::UI::Xaml::IFrameworkApplicationPrivate_vtbl
+    {
+        HRESULT (__fastcall *QueryInterface)(IUnknown *this, const _GUID *, void **);
+        unsigned int (__fastcall *AddRef)(IUnknown *this);
+        unsigned int (__fastcall *Release)(IUnknown *this);
+        HRESULT (__fastcall *GetIids)(IInspectable *this, unsigned int *, _GUID **);
+        HRESULT (__fastcall *GetRuntimeClassName)(IInspectable *this, HSTRING__ **);
+        HRESULT (__fastcall *GetTrustLevel)(IInspectable *this, TrustLevel *);
+        HRESULT (__fastcall *StartOnCurrentThread)(Windows::UI::Xaml::IFrameworkApplicationPrivate *this, Windows::UI::Xaml::IApplicationInitializationCallback *);
+        HRESULT (__fastcall *CreateIsland)(Windows::UI::Xaml::IFrameworkApplicationPrivate *this, Windows::UI::Xaml::Hosting::IXamlIsland **);
+        HRESULT (__fastcall *CreateIslandWithAppWindow)(Windows::UI::Xaml::IFrameworkApplicationPrivate *this, IInspectable *, Windows::UI::Xaml::Hosting::IXamlIsland **);
+        HRESULT (__fastcall *CreateIslandWithContentBridge)(Windows::UI::Xaml::IFrameworkApplicationPrivate *this, IInspectable *, IInspectable *, Windows::UI::Xaml::Hosting::IXamlIsland **);
+        HRESULT (__fastcall *RemoveIsland)(Windows::UI::Xaml::IFrameworkApplicationPrivate *this, Windows::UI::Xaml::Hosting::IXamlIsland *);
+        HRESULT (__fastcall *SetSynchronizationWindow)(Windows::UI::Xaml::IFrameworkApplicationPrivate *this, unsigned __int64);
+    };
+
+在C++中可声明为：
 
     DECLARE_INTERFACE_IID_(IFrameworkApplicationPrivate, IInspectable, "B3AB45D8-6A4E-4E76-A00D-32D4643A9F1A")
     {
@@ -249,7 +267,7 @@ Guid=**B3AB45D8-6A4E-4E76-A00D-32D4643A9F1A**，继承于IInspectable
         STDMETHOD(SetSynchronizationWindow)(HWND hwnd) PURE;
     };
 
-或者是：
+或者是这样，因为其他的接口用不上：
 
     DECLARE_INTERFACE_IID_(IFrameworkApplicationPrivate, IInspectable, "B3AB45D8-6A4E-4E76-A00D-32D4643A9F1A")
     {
@@ -268,7 +286,7 @@ Guid=**B3AB45D8-6A4E-4E76-A00D-32D4643A9F1A**，继承于IInspectable
     {
         void Reserved0();
         void Reserved1();
-        void Reserved2(); // Fill vtable
+        void Reserved2(); // Fill IInspectable vtable
         void Reserved3();
         void Reserved4();
         void Reserved5();
@@ -294,6 +312,12 @@ Guid=**B3AB45D8-6A4E-4E76-A00D-32D4643A9F1A**，继承于IInspectable
     app.try_as<IFrameworkApplicationPrivate>()->SetSynchronizationWindow(hWnd);
 
 缺任何一步都无法实现最终的效果，使用IFrameworkApplicationPrivate::SetSynchronizationWindow可以几乎完全消除窗口调整大小带来的延迟效果，只有极小概率（真的很小）仅会在窗口边缘会出现短暂的闪烁情况，而且大多出现在第一次启动且系统比较卡顿的情况下才会明显看出，但窗口内包含的所有元素不会因为边缘闪烁而导致位置出现抖动。
+
+### 一个复现率极其低的问题
+
+作者曾在自己的电脑上发现，系统运行的某个时间之后，窗口的平滑调整大小这一组私有API全部失效，窗口完全无法平滑的调整大小，反而是极其的卡顿，随后发现同类软件Magpie也出现类似问题，不会在拖动下卡顿的 Visual Studio 也出现了一样的问题，
+一开始以为是私有API失效了，尝试对Windows.UI.Xaml.dll的新版和旧版进行逆向，但是并没有发现明显差异，但是随后进一步发现，所有UWP应用都出现了一样的问题，经过重启后所有问题都恢复了，说明这一次事故可能只是简单的显卡驱动的渲染异常，
+这些私有API并没有失效，虽然这是一次极其不常见的事故，但是也证明了一件事，UWP应用，同类应用Magpie，甚至是Visual Studio，它们实现的平滑调整窗口大小的视觉效果，应该使用的是同一套的接口，共同指向的底层可能是由DirectX实现的调整窗口大小强制同步。
 
 ---
 
@@ -353,7 +377,8 @@ WindowsXamlManager::InitializeForCurrentThread() 出于未知的原因，不能�
 
 ### ContentDialog 注意事项
 
-在Xaml Island中调用ContentDialog时，必须在调用ShowAsync()之前，需要设置ContentDialog的XamlRoot属性，否则ContentDialog将无法显示。
+在Xaml Island中调用ContentDialog时，必须在调用ShowAsync()之前，需要设置ContentDialog的XamlRoot属性，否则ContentDialog将无法显示。 
+ContentDialog的样式建议显式设置Style属性而不是直接使用默认Style，不显式设置Style的时候，进入动画可能会消失。
 
 显示ContentDialog之前，最好手动设置RequestedTheme，跟主页面保持一致，否则会默认使用系统主题。
 

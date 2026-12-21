@@ -55,10 +55,13 @@ winrt::Windows::Foundation::IAsyncAction MainPage::Button_Click(winrt::Windows::
     dialog.PrimaryButtonText(L"Save");
     dialog.SecondaryButtonText(L"Don't Save");
     dialog.CloseButtonText(L"Cancel");
+
+    //dialog.PrimaryButtonStyle(Windows::UI::Xaml::Application::Current().Resources().Lookup(box_value(L"AccentButtonStyle")).as<Windows::UI::Xaml::Style>());
     dialog.DefaultButton(Windows::UI::Xaml::Controls::ContentDialogButton::Primary);
-    dialog.Style(Windows::UI::Xaml::Application::Current().Resources().Lookup(box_value(L"DefaultContentDialogStyle")).as<Windows::UI::Xaml::Style>());
+
+    dialog.Style(Windows::UI::Xaml::Application::Current().Resources().Lookup(box_value(L"ExtendedContentDialogStyle")).as<Windows::UI::Xaml::Style>());
     dialog.RequestedTheme(RequestedTheme());
-    Windows::UI::Xaml::VisualStateManager::GoToState(dialog, L"AccentColorBorder", true);
+    //Windows::UI::Xaml::VisualStateManager::GoToState(dialog, L"AccentColorBorder", true);
 
     co_await dialog.ShowAsync();
 }

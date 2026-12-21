@@ -80,10 +80,10 @@ void Window::UpdateWindowTitleBarRegions(int width, int height) const
 
             auto point = element.TransformToVisual(nullptr).TransformPoint({ 0, 0 });
             auto size = element.ActualSize();
-            auto left = (LONG)(max(point.X, 0) * _currentDpi / USER_DEFAULT_SCREEN_DPI);
-            auto top = (LONG)(max(point.Y, 0) * _currentDpi / USER_DEFAULT_SCREEN_DPI);
-            auto right = left + (LONG)(size.x * _currentDpi / USER_DEFAULT_SCREEN_DPI);
-            auto bottom = top + (LONG)(size.y * _currentDpi / USER_DEFAULT_SCREEN_DPI);
+            LONG left = (LONG)(max(point.X, 0) * _currentDpi / USER_DEFAULT_SCREEN_DPI);
+            LONG top = (LONG)(max(point.Y, 0) * _currentDpi / USER_DEFAULT_SCREEN_DPI);
+            LONG right = left + (LONG)(size.x * _currentDpi / USER_DEFAULT_SCREEN_DPI);
+            LONG bottom = top + (LONG)(size.y * _currentDpi / USER_DEFAULT_SCREEN_DPI);
 
             if (right >= captionLeft && top <= captionBottom)
             {

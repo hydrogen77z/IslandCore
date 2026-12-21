@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <dwmapi.h>
+#include <windowsx.h>
 
 #undef GetCurrentTime
 

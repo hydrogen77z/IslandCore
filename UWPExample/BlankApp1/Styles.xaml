@@ -2,11 +2,11 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:island="using:IslandCore.Helpers">
 
-    <Style x:Key="DefaultContentDialogStyle" TargetType="ContentDialog">
+    <Style x:Key="ExtendedContentDialogStyle" TargetType="ContentDialog">
         <Setter Property="Foreground" Value="{ThemeResource ContentDialogForeground}" />
         <Setter Property="Background" Value="{ThemeResource ContentDialogBackground}" />
         <Setter Property="BorderThickness" Value="{ThemeResource ContentDialogBorderWidth}" />
-        <Setter Property="BorderBrush" Value="{ThemeResource ContentDialogBorderBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource SystemControlForegroundAccentBrush}" />
         <Setter Property="IsTabStop" Value="False" />
         <Setter Property="PrimaryButtonStyle" Value="{ThemeResource DefaultButtonStyle}" />
         <Setter Property="SecondaryButtonStyle" Value="{ThemeResource DefaultButtonStyle}" />
@@ -140,30 +140,41 @@
                                     </VisualState.Setters>
                                 </VisualState>
                             </VisualStateGroup>
-                            <VisualStateGroup x:Name="DefaultButtonStates">
+                            <!--<VisualStateGroup x:Name="DefaultButtonStates_Modified">
                                 <VisualState x:Name="NoDefaultButton" />
+                            </VisualStateGroup>-->
+                            <VisualStateGroup x:Name="DefaultButtonStates">
+                                <!--<VisualState x:Name="NoDefaultButton">
+                                    <VisualState.Setters>
+                                        <Setter Target="PrimaryButton.Style" Value="{StaticResource AccentButtonStyle}" />
+                                    </VisualState.Setters>
+                                </VisualState>-->
                                 <VisualState x:Name="PrimaryAsDefaultButton">
-                                    <!--<VisualState.Setters>
-                                    <Setter Target="PrimaryButton.Style" Value="{StaticResource AccentButtonStyle}" />
-                                </VisualState.Setters>-->
+                                    <VisualState.Setters>
+                                        <Setter Target="PrimaryButton.Style" Value="{StaticResource AccentButtonStyle}" />
+                                    </VisualState.Setters>
                                 </VisualState>
                                 <VisualState x:Name="SecondaryAsDefaultButton">
-                                    <!--<VisualState.Setters>
-                                    <Setter Target="SecondaryButton.Style" Value="{StaticResource AccentButtonStyle}" />
-                                </VisualState.Setters>-->
+                                    <VisualState.Setters>
+                                        <Setter Target="SecondaryButton.Style" Value="{StaticResource AccentButtonStyle}" />
+                                    </VisualState.Setters>
                                 </VisualState>
                                 <VisualState x:Name="CloseAsDefaultButton">
-                                    <!--<VisualState.Setters>
-                                    <Setter Target="CloseButton.Style" Value="{StaticResource AccentButtonStyle}" />
-                                </VisualState.Setters>-->
+                                    <VisualState.Setters>
+                                        <Setter Target="CloseButton.Style" Value="{StaticResource AccentButtonStyle}" />
+                                    </VisualState.Setters>
                                 </VisualState>
                             </VisualStateGroup>
                             <VisualStateGroup x:Name="DialogBorderStates">
-                                <VisualState x:Name="NoBorder" />
-                                <VisualState x:Name="AccentColorBorder">
-                                    <VisualState.Setters>
+                                <VisualState x:Name="NoBorder">
+                                    <!--<VisualState.Setters>
                                         <Setter Target="BackgroundElement.BorderBrush" Value="{ThemeResource SystemControlForegroundAccentBrush}" />
-                                    </VisualState.Setters>
+                                    </VisualState.Setters>-->
+                                </VisualState>
+                                <VisualState x:Name="AccentColorBorder">
+                                    <!--<VisualState.Setters>
+                                        <Setter Target="BackgroundElement.BorderBrush" Value="{ThemeResource SystemControlForegroundAccentBrush}" />
+                                    </VisualState.Setters>-->
                                 </VisualState>
                             </VisualStateGroup>
                         </VisualStateManager.VisualStateGroups>
@@ -221,4 +232,6 @@
             </Setter.Value>
         </Setter>
     </Style>
+
+    <Style TargetType="ContentDialog" BasedOn="{StaticResource ExtendedContentDialogStyle}" />
 </ResourceDictionary>

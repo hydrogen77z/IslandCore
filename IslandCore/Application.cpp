@@ -10,6 +10,8 @@ Application* Application::_current{ nullptr };
 Application::Application()
 {
     _current = this;
+
+    IslandHelper::LoadResizeSyncInterface(this);
     IslandHelper::InitializeWindowThemeFunction();
 }
 

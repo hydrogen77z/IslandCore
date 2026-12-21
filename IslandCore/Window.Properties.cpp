@@ -252,16 +252,22 @@ void Window::SizeChanged(winrt::event_token const& token) noexcept
 
 void Window::OnActivatedChanged(WPARAM activated)
 {
-    auto args = winrt::make_self<winrt::IslandCore::implementation::WindowActivatedEventArgs>();
-    args->_WindowActivationState = (IslandCore::WindowActivationState)activated;
-
-    _Activated(*this, *args);
+    if (_Activated)
+    {
+        auto args = winrt::make_self<winrt::IslandCore::implementation::WindowActivatedEventArgs>();
+        args->_WindowActivationState = (IslandCore::WindowActivationState)activated;
+        _Activated(*this, *args);
+    }
 }
 bool Window::OnClosing()
 {
-    auto args = winrt::make_self<winrt::IslandCore::implementation::WindowClosingEventArgs>();
-    _Closing(*this, *args);
-    return args->_Cancel;
+    if (_Closing)
+    {
+        auto args = winrt::make_self<winrt::IslandCore::implementation::WindowClosingEventArgs>();
+        _Closing(*this, *args);
+        return args->_Cancel;
+    }
+    return false;
 }
 
 void Window::OnClosed()
@@ -287,8 +293,11 @@ void Window::OnClosedFromApplication(IInspectable const& sender, IInspectable co
 
 void Window::OnSizeChanged(int width, int height)
 {
-    auto args = winrt::make_self<winrt::IslandCore::implementation::WindowSizeChangedEventArgs>();
-    args->_Width = width;
-    args->_Height = height;
-    _SizeChanged(*this, *args);
+    if (_SizeChanged)
+    {
+        auto args = winrt::make_self<winrt::IslandCore::implementation::WindowSizeChangedEventArgs>();
+        args->_Width = width;
+        args->_Height = height;
+        _SizeChanged(*this, *args);
+    }
 }

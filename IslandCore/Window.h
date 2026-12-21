@@ -180,8 +180,8 @@ namespace winrt::IslandCore::implementation
         DWORD _styles{};
         UINT _currentDpi{ 0 };
 
-        void* _interface{ nullptr };
-        winrt::Windows::UI::Xaml::Hosting::DesktopWindowXamlSource _windowXamlSource{ nullptr };
+        //IFrameworkApplicationPrivate* _interface{ nullptr };
+        winrt::Windows::UI::Xaml::Hosting::DesktopWindowXamlSource _windowXamlSource;
     };
 }
 namespace winrt::IslandCore::factory_implementation

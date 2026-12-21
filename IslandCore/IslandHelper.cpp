@@ -1,13 +1,48 @@
-#include "pch.h"
+﻿#include "pch.h"
+#include "Application.h"
 #include "IslandHelper.h"
 #include <CoreWindow.h>
 
+DECLARE_INTERFACE_IID_(IFrameworkApplicationPrivate, ::IInspectable, "B3AB45D8-6A4E-4E76-A00D-32D4643A9F1A")
+{
+	STDMETHOD(Reversed3)() PURE;
+	STDMETHOD(Reversed4)() PURE;
+	STDMETHOD(Reversed5)() PURE;
+	STDMETHOD(Reversed6)() PURE;
+	STDMETHOD(Reversed7)() PURE;
+	STDMETHOD(SetSynchronizationWindow)(HWND hwnd) PURE;
+};
+
+static IFrameworkApplicationPrivate* _interface{ nullptr };
+
 typedef void(WINAPI* tEnableResizeLayoutSynchronization)(HWND hWnd, BOOL enable);
-static auto _EnableResizeLayoutSynchronization = (tEnableResizeLayoutSynchronization)GetProcAddress(GetModuleHandle(L"user32"), MAKEINTRESOURCEA(2615));
+static tEnableResizeLayoutSynchronization _EnableResizeLayoutSynchronization;
+
+void IslandHelper::LoadResizeSyncInterface(void* application)
+{
+	if (HMODULE user32 = GetModuleHandle(L"user32"))
+	{
+		if ((_EnableResizeLayoutSynchronization = (tEnableResizeLayoutSynchronization)GetProcAddress(user32, MAKEINTRESOURCEA(2615))))
+		{
+			_interface = reinterpret_cast<winrt::IslandCore::implementation::Application*>(application)->try_as<IFrameworkApplicationPrivate>().get();
+		}
+	}
+}
 
 void IslandHelper::EnableResizeSync(HWND hWnd, BOOL enable) noexcept
 {
-	_EnableResizeLayoutSynchronization(hWnd, enable);
+	if (_interface)
+	{
+		_EnableResizeLayoutSynchronization(hWnd, enable);
+	}
+}
+
+void IslandHelper::SetSyncWindow(HWND hWnd) noexcept
+{
+	if (_interface)
+	{
+		_interface->SetSynchronizationWindow(hWnd);
+	}
 }
 
 void IslandHelper::GetCurrentCoreHWnd(HWND* hWnd)
@@ -38,6 +73,19 @@ static pSetPreferredAppMode SetPreferredAppMode = nullptr;
 static pAllowDarkModeForWindow AllowDarkModeForWindow = nullptr;
 static pRefreshImmersiveColorPolicyState RefreshImmersiveColorPolicyState = nullptr;
 static pFlushMenuThemes FlushMenuThemes = nullptr;
+static DWORD _DWMWA_USE_IMMERSIVE_DARK_MODE = []
+{
+	OSVERSIONINFOEXW osvi{};
+	osvi.dwMajorVersion = 10;
+	osvi.dwMinorVersion = 0;
+	osvi.dwBuildNumber = 18985;
+	auto cond = VerSetConditionMask(0, VER_MAJORVERSION, VER_EQUAL);
+	cond = VerSetConditionMask(cond, VER_MINORVERSION, VER_EQUAL);
+	cond = VerSetConditionMask(cond, VER_BUILDNUMBER, VER_LESS);
+	auto before = VerifyVersionInfoW(&osvi, VER_MAJORVERSION | VER_MINORVERSION | VER_BUILDNUMBER, cond);
+
+	return before ? 19 : DWMWA_USE_IMMERSIVE_DARK_MODE;
+}();
 
 template <WORD name, typename F> inline static void get_function(HMODULE module, F& func)
 {
@@ -46,10 +94,10 @@ template <WORD name, typename F> inline static void get_function(HMODULE module,
 
 void IslandHelper::InitializeWindowThemeFunction() noexcept
 {
-	auto uxtheme = GetModuleHandle(L"uxtheme.dll");
+	auto uxtheme = GetModuleHandle(L"uxtheme");
 	if (!uxtheme)
 		return;
-	
+
 	get_function<135>(uxtheme, SetPreferredAppMode);
 	get_function<133>(uxtheme, AllowDarkModeForWindow);
 	get_function<104>(uxtheme, RefreshImmersiveColorPolicyState);
@@ -61,33 +109,20 @@ void IslandHelper::InitializeWindowThemeFunction() noexcept
 
 void IslandHelper::SetWindowTheme(HWND hWnd, bool useDarkMode)
 {
-	if (SetPreferredAppMode)
-	{
-		AllowDarkModeForWindow(hWnd, useDarkMode);
-		SetPreferredAppMode(useDarkMode ? PreferredAppMode::ForceDark : PreferredAppMode::ForceLight);
-	}
-	static DWORD _DWMWA_USE_IMMERSIVE_DARK_MODE = []
-	{
-		OSVERSIONINFOEXW osvi{};
-		osvi.dwMajorVersion = 10;
-		osvi.dwMinorVersion = 0;
-		osvi.dwBuildNumber = 18985;
-		auto cond = VerSetConditionMask(0, VER_MAJORVERSION, VER_EQUAL);
-		cond = VerSetConditionMask(cond, VER_MINORVERSION, VER_EQUAL);
-		cond = VerSetConditionMask(cond, VER_BUILDNUMBER, VER_LESS);
-		auto before = VerifyVersionInfoW(&osvi, VER_MAJORVERSION | VER_MINORVERSION | VER_BUILDNUMBER, cond);
+	//if (SetPreferredAppMode)
+	//{
+	//	AllowDarkModeForWindow(hWnd, useDarkMode);
+	//	SetPreferredAppMode(useDarkMode ? PreferredAppMode::ForceDark : PreferredAppMode::ForceLight);
+	//}
 
-		return before ? 19 : DWMWA_USE_IMMERSIVE_DARK_MODE;
-	}();
-
-	BOOL darkMode = !IslandHelper::_IsWin11 || useDarkMode;
+	BOOL darkMode = useDarkMode;
 	DwmSetWindowAttribute(hWnd, _DWMWA_USE_IMMERSIVE_DARK_MODE, &darkMode, sizeof darkMode);
 
-	if (SetPreferredAppMode)
-	{
-		RefreshImmersiveColorPolicyState();
-		FlushMenuThemes();
-	}
+	//if (SetPreferredAppMode)
+	//{
+	//	RefreshImmersiveColorPolicyState();
+	//	FlushMenuThemes();
+	//}
 }
 
 bool IslandHelper::_IsWin11 = []
