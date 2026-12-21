@@ -73,6 +73,7 @@ static pSetPreferredAppMode SetPreferredAppMode = nullptr;
 static pAllowDarkModeForWindow AllowDarkModeForWindow = nullptr;
 static pRefreshImmersiveColorPolicyState RefreshImmersiveColorPolicyState = nullptr;
 static pFlushMenuThemes FlushMenuThemes = nullptr;
+
 static DWORD _DWMWA_USE_IMMERSIVE_DARK_MODE = []
 {
 	OSVERSIONINFOEXW osvi{};
@@ -87,42 +88,42 @@ static DWORD _DWMWA_USE_IMMERSIVE_DARK_MODE = []
 	return before ? 19 : DWMWA_USE_IMMERSIVE_DARK_MODE;
 }();
 
-template <WORD name, typename F> inline static void get_function(HMODULE module, F& func)
-{
-	func = (F)GetProcAddress(module, MAKEINTRESOURCEA(name));
-}
-
 void IslandHelper::InitializeWindowThemeFunction() noexcept
 {
 	auto uxtheme = GetModuleHandle(L"uxtheme");
 	if (!uxtheme)
 		return;
 
-	get_function<135>(uxtheme, SetPreferredAppMode);
-	get_function<133>(uxtheme, AllowDarkModeForWindow);
-	get_function<104>(uxtheme, RefreshImmersiveColorPolicyState);
-	get_function<136>(uxtheme, FlushMenuThemes);
+	AllowDarkModeForWindow = (decltype(AllowDarkModeForWindow))GetProcAddress(uxtheme, MAKEINTRESOURCEA(133));
 
-	SetPreferredAppMode(PreferredAppMode::AllowDark);
-	RefreshImmersiveColorPolicyState();
+	if ((FlushMenuThemes = (decltype(FlushMenuThemes))GetProcAddress(uxtheme, MAKEINTRESOURCEA(136))))
+	{
+		if ((RefreshImmersiveColorPolicyState = (decltype(RefreshImmersiveColorPolicyState))GetProcAddress(uxtheme, MAKEINTRESOURCEA(104))))
+		{
+			SetPreferredAppMode = (decltype(SetPreferredAppMode))GetProcAddress(uxtheme, MAKEINTRESOURCEA(135));
+		}
+	}
+}
+
+void IslandHelper::AllowWindowDarkMode(HWND hWnd)
+{
+	if (AllowDarkModeForWindow)
+	{
+		AllowDarkModeForWindow(hWnd, true);
+	}
 }
 
 void IslandHelper::SetWindowTheme(HWND hWnd, bool useDarkMode)
 {
-	//if (SetPreferredAppMode)
-	//{
-	//	AllowDarkModeForWindow(hWnd, useDarkMode);
-	//	SetPreferredAppMode(useDarkMode ? PreferredAppMode::ForceDark : PreferredAppMode::ForceLight);
-	//}
-
 	BOOL darkMode = useDarkMode;
 	DwmSetWindowAttribute(hWnd, _DWMWA_USE_IMMERSIVE_DARK_MODE, &darkMode, sizeof darkMode);
 
-	//if (SetPreferredAppMode)
-	//{
-	//	RefreshImmersiveColorPolicyState();
-	//	FlushMenuThemes();
-	//}
+	if (SetPreferredAppMode)
+	{
+		SetPreferredAppMode(useDarkMode ? PreferredAppMode::ForceDark : PreferredAppMode::ForceLight);
+		RefreshImmersiveColorPolicyState();
+		FlushMenuThemes();
+	}
 }
 
 bool IslandHelper::_IsWin11 = []

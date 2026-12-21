@@ -77,6 +77,7 @@ Window::Window()
     _rootContainer.Children().Append(_captionButtons);
     _windowXamlSource.Content(_rootContainer);
 
+    IslandHelper::AllowWindowDarkMode(_hWnd);
     IslandHelper::SetWindowTheme(_hWnd, Application::_current->RequestedTheme() == Windows::UI::Xaml::ApplicationTheme::Dark);
     //UpdateExtendedFrameSize();
     UpdateWindowPosition();

@@ -22,5 +22,6 @@ struct IslandHelper
 	static void GetCurrentCoreHWnd(HWND* hWnd);
 
 	static void InitializeWindowThemeFunction() noexcept;
+	static void AllowWindowDarkMode(HWND hWnd);
 	static void SetWindowTheme(HWND hWnd, bool useDarkMode);
 };
