@@ -146,7 +146,7 @@
                     </Button.Flyout>
                 </Button>
 
-                <Button x:Name="TestButton" Click="Button_Click_1" Content="Create MainPage" Width="240" />
+                <Button x:Name="TestButton" Click="Button_Click_1" Content="Show TeachingTip" Width="240" />
 
                 <ToggleSwitch x:Name="ExtendToggleSwitch" OnContent="Extended" OffContent="System" Toggled="ExtendToggleSwitch_Toggled" />
 

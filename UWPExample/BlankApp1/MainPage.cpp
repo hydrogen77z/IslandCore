@@ -85,19 +85,15 @@ void MainPage::NewThreadMethod()
 
 }
 
-winrt::Windows::Foundation::IAsyncAction MainPage::Button_Click_1(winrt::Windows::Foundation::IInspectable const& sender, winrt::Windows::UI::Xaml::RoutedEventArgs const& e)
+void MainPage::Button_Click_1(winrt::Windows::Foundation::IInspectable const& sender, winrt::Windows::UI::Xaml::RoutedEventArgs const& e)
 {
-    Windows::UI::WindowManagement::AppWindow window = co_await Windows::UI::WindowManagement::AppWindow::TryCreateAsync();
-    Windows::UI::Xaml::Hosting::ElementCompositionPreview::SetAppWindowContent(window, Windows::UI::Xaml::Controls::Page{});
-    auto shown = co_await window.TryShowAsync();
-    OutputDebugStringW(L"Test");
     //window.Completed([](Windows::Foundation::IAsyncOperation<Windows::UI::WindowManagement::AppWindow> const& asyncInfo, Windows::Foundation::AsyncStatus asyncStatus)
     //{
     //    Windows::UI::Xaml::Hosting::ElementCompositionPreview::SetAppWindowContent(asyncInfo.get(), Windows::UI::Xaml::Controls::Page{});
     //    auto shown = asyncInfo.get().TryShowAsync().get();
     //});
 
-    //Tips().IsOpen(true);
+    Tips().IsOpen(true);
 }
 
 void MainPage::ThemeComboBox_DropDownOpened(winrt::Windows::Foundation::IInspectable const& sender, winrt::Windows::Foundation::IInspectable const& e)
