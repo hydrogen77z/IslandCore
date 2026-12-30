@@ -3,6 +3,16 @@
 #include "IslandHelper.h"
 #include <CoreWindow.h>
 
+//DECLARE_INTERFACE_IID_(IFrameworkApplicationPrivate, IInspectable, "B3AB45D8-6A4E-4E76-A00D-32D4643A9F1A")
+//{
+//    STDMETHOD(StartOnCurrentThread)(void* callback) PURE;
+//    STDMETHOD(CreateIsland)(void** island) PURE;
+//    STDMETHOD(CreateIslandWithAppWindow)(void* appWindow, void** island) PURE;
+//    STDMETHOD(CreateIslandWithContentBridge)(void* owner, void* contentBridge, void** island) PURE;
+//    STDMETHOD(RemoveIsland)(void* island) PURE;
+//    STDMETHOD(SetSynchronizationWindow)(HWND hwnd) PURE;
+//};
+
 DECLARE_INTERFACE_IID_(IFrameworkApplicationPrivate, ::IInspectable, "B3AB45D8-6A4E-4E76-A00D-32D4643A9F1A")
 {
 	STDMETHOD(Reversed3)() PURE;
@@ -13,12 +23,15 @@ DECLARE_INTERFACE_IID_(IFrameworkApplicationPrivate, ::IInspectable, "B3AB45D8-6
 	STDMETHOD(SetSynchronizationWindow)(HWND hwnd) PURE;
 };
 
+HWND IslandHelper::_hWnd_Core{ nullptr };
+
+static HWND _hWnd_CoreParent{ nullptr };
 static IFrameworkApplicationPrivate* _interface{ nullptr };
 
-typedef void(WINAPI* tEnableResizeLayoutSynchronization)(HWND hWnd, BOOL enable);
+typedef BOOL(WINAPI* tEnableResizeLayoutSynchronization)(HWND hWnd, BOOL enable);
 static tEnableResizeLayoutSynchronization _EnableResizeLayoutSynchronization;
 
-void IslandHelper::LoadResizeSyncInterface(void* application)
+void IslandHelper::LoadResizeSyncInterface(void* application) noexcept
 {
 	if (HMODULE user32 = GetModuleHandle(L"user32"))
 	{
@@ -26,6 +39,35 @@ void IslandHelper::LoadResizeSyncInterface(void* application)
 		{
 			_interface = reinterpret_cast<winrt::IslandCore::implementation::Application*>(application)->try_as<IFrameworkApplicationPrivate>().get();
 		}
+	}
+}
+
+void IslandHelper::LoadCoreWindow() noexcept
+{
+	winrt::Windows::UI::Core::CoreWindow::GetForCurrentThread().as<ICoreWindowInterop>()->get_WindowHandle(&_hWnd_Core);
+
+	if (!_IsWin11)
+	{
+		ShowWindow(_hWnd_Core, SW_HIDE);
+	}
+}
+
+void IslandHelper::SetCoreWindowParent(HWND hWnd) noexcept
+{
+	if (_hWnd_CoreParent != hWnd)
+	{
+		SetParent(_hWnd_Core, hWnd);
+		_hWnd_CoreParent = hWnd;
+	}
+}
+
+void IslandHelper::RemoveCoreWindowParent(HWND hWnd) noexcept
+{
+	if (_hWnd_CoreParent == hWnd)
+	{
+		SetCoreWindowParent(nullptr);
+		//SetParent(_hWnd_Core, nullptr);
+		//_hWnd_CoreParent = nullptr;
 	}
 }
 
@@ -42,16 +84,6 @@ void IslandHelper::SetSyncWindow(HWND hWnd) noexcept
 	if (_interface)
 	{
 		_interface->SetSynchronizationWindow(hWnd);
-	}
-}
-
-void IslandHelper::GetCurrentCoreHWnd(HWND* hWnd)
-{
-	winrt::Windows::UI::Core::CoreWindow::GetForCurrentThread().as<ICoreWindowInterop>()->get_WindowHandle(hWnd);
-
-	if (!_IsWin11)
-	{
-		ShowWindow(*hWnd, SW_HIDE);
 	}
 }
 

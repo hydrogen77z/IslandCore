@@ -34,7 +34,7 @@ int32_t Application::RunMessageLoop()
         DispatchMessageW(&msg);
     }
 
-    return (int32_t)msg.wParam;
+    return static_cast<int32_t>(msg.wParam);
 }
 
 winrt::IslandCore::Application Application::Current()
@@ -44,10 +44,16 @@ winrt::IslandCore::Application Application::Current()
 
 void Application::Quit()
 {
-    _quitForWindows(*this, nullptr);
+    if (_alwaysQuit)
+    {
+        return;
+    }
 
+    _alwaysQuit = true;
+
+    _quitForWindows(*this, nullptr);
     _QuitCompleted(*this, nullptr);
-    _windowXamlManager.Close();
+
     PostQuitMessage(0);
 }
 
@@ -63,8 +69,9 @@ void Application::QuitCompleted(winrt::event_token const& token) noexcept
 
 void Application::OnLaunched(Windows::ApplicationModel::Activation::LaunchActivatedEventArgs const& e)
 {
-    _settings.Windows::UI::ViewManagement::UISettings::UISettings();
+    IslandHelper::LoadCoreWindow();
 
+    _settings = Windows::UI::ViewManagement::UISettings();
     Windows::System::DispatcherQueue::GetForCurrentThread().TryEnqueue([this, e]
     {
         overridable().OnIslandLaunched(e);

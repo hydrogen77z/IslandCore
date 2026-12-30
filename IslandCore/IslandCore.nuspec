@@ -15,7 +15,6 @@
         </dependencies>
     </metadata>
     <files>
-        <!-- BasePath 为解决方案目录 -->
         <!-- MSBuild props/targets 自动化步骤 -->
         <file src="build\IslandCore.props"               target="build\IslandCore.props" />
         <file src="build\IslandCore.targets"             target="build\IslandCore.targets" />
@@ -27,7 +26,7 @@
         <file src="IslandCore.Projection\bin\x64\Release\net10.0-windows10.0.26100.0\IslandCore.dll" target="native\win-x64\IslandCore.dll" />
         <file src="IslandCore.Projection\bin\x86\Release\net10.0-windows10.0.26100.0\IslandCore.dll" target="native\win-x86\IslandCore.dll" />
 
-        <!-- WinRT 元数据（WinMD）——用于 C++/WinRT 生成 -->
+        <!-- WinRT 元数据（WinMD）—— 用于 C++/WinRT 生成 -->
         <file src="x64\Release\IslandCore\IslandCore.winmd" target="lib\native\IslandCore.winmd" />
 
         <!-- C# 投影文件 -->

@@ -159,13 +159,12 @@
     <ClInclude Include="Application.h" />
     <ClInclude Include="IslandHelper.h" />
     <ClInclude Include="pch.h" />
-    <ClInclude Include="PopupHelper.h" />
-    <ClInclude Include="ToolTipHelper.h" />
+    <ClInclude Include="TeachingTipHelper.h" />
     <ClInclude Include="Window.h" />
     <ClInclude Include="WindowActivatedEventArgs.h" />
     <ClInclude Include="WindowClosingEventArgs.h" />
+    <ClInclude Include="WindowExtension.h" />
     <ClInclude Include="WindowSizeChangedEventArgs.h" />
-    <ClInclude Include="XamlSourceHelper.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Application.cpp" />
@@ -174,16 +173,15 @@
     <ClCompile Include="pch.cpp">
       <PrecompiledHeader>Create</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="PopupHelper.cpp" />
-    <ClCompile Include="ToolTipHelper.cpp" />
+    <ClCompile Include="TeachingTipHelper.cpp" />
     <ClCompile Include="Window.CaptionButtons.cpp" />
     <ClCompile Include="Window.cpp" />
     <ClCompile Include="Window.Properties.cpp" />
     <ClCompile Include="Window.TitleBar.cpp" />
     <ClCompile Include="WindowActivatedEventArgs.cpp" />
     <ClCompile Include="WindowClosingEventArgs.cpp" />
+    <ClCompile Include="WindowExtension.cpp" />
     <ClCompile Include="WindowSizeChangedEventArgs.cpp" />
-    <ClCompile Include="XamlSourceHelper.cpp" />
   </ItemGroup>
   <ItemGroup>
     <None Include="IslandCore.def" />
@@ -192,10 +190,12 @@
   </ItemGroup>
   <ItemGroup>
     <Midl Include="Application.idl" />
-    <Midl Include="PopupHelper.idl" />
-    <Midl Include="ToolTipHelper.idl" />
+    <Midl Include="TeachingTipHelper.idl" />
     <Midl Include="Window.idl" />
-    <Midl Include="XamlSourceHelper.idl" />
+    <Midl Include="WindowActivatedEventArgs.idl" />
+    <Midl Include="WindowClosingEventArgs.idl" />
+    <Midl Include="WindowExtension.idl" />
+    <Midl Include="WindowSizeChangedEventArgs.idl" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

@@ -1,0 +1,12 @@
+﻿namespace IslandCore.Helpers
+{
+    static runtimeclass TeachingTipHelper
+    {
+        static Windows.UI.Xaml.DependencyProperty IsFixOpeningAnimationProperty{ get; };
+
+        static Boolean GetIsFixOpeningAnimation(Windows.UI.Xaml.FrameworkElement element);
+        static void SetIsFixOpeningAnimation(Windows.UI.Xaml.FrameworkElement element, Boolean value);
+
+        static void FixOpeningAnimation(Windows.UI.Xaml.FrameworkElement teachingTip);
+    };
+}

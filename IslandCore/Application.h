@@ -27,6 +27,7 @@ namespace winrt::IslandCore::implementation
         winrt::event_token AddWindow(winrt::Windows::Foundation::EventHandler<IInspectable> const& handler);
         void RemoveWindow(winrt::event_token const& token);
 
+        bool _alwaysQuit{};
         winrt::event<winrt::Windows::Foundation::EventHandler<IInspectable>> _QuitCompleted;
 
         winrt::Windows::UI::Xaml::Hosting::WindowsXamlManager _windowXamlManager{ nullptr };

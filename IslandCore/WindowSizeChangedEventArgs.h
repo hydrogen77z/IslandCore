@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "WindowSizeChangedEventArgs.g.h"
 
 namespace winrt::IslandCore::implementation
@@ -7,11 +7,8 @@ namespace winrt::IslandCore::implementation
     {
         WindowSizeChangedEventArgs() = default;
 
-        winrt::Windows::Foundation::Size Size();
-        int32_t Width();
-        int32_t Height();
+        winrt::Windows::Graphics::SizeInt32 Size();
 
-        int32_t _Width{};
-        int32_t _Height{};
+        winrt::Windows::Graphics::SizeInt32 _Size{};
     };
 }

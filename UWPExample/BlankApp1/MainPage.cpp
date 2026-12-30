@@ -21,28 +21,47 @@ MainPage::MainPage()
     //});
     //IslandCore::Helpers::PopupHelper::SetIsThemeAware(NumberBox1(), true);
 
-    IslandCore::Helpers::XamlSourceHelper::IsBackgroundTransparent(true);
+    //IslandCore::Helpers::XamlSourceHelper::IsBackgroundTransparent(true);
     //Microsoft::UI::Xaml::Controls::BackdropMaterial::SetApplyToRootOrPageBackground(*this, true);
 
-    auto const& window = App::_current->_window;
-    window.WindowBackdropType(IslandCore::WindowBackdropType::Mica);
-    window.ExtendsContentIntoTitleBar(true);
-    window.SetTitleBar(MainTitleBar());
+    auto& window = App::_current->_window;
+    window.TitleBarHeight(48);
     window.PassthroughElements().Append(SuggestBox());
+    //window.WindowBackdropType(IslandCore::WindowBackdropType::None);
+    //window.SetTitleBar(MainTitleBar());
     //ResetBackground(false);
 
+    if (IslandCore::WindowExtension::IsSupportSystemBackdrop())
+    {
+        IslandCore::WindowExtension::IsBackgroundTransparent(true);
+        //IslandCore::WindowExtension::SetWindowSystemBackdrop(window.Handle(), IslandCore::SystemBackdropType::Acrylic);
+    }
+
     // Important
-    IslandCore::Helpers::ToolTipHelper::SetExtendedToolTipStyle();
-    IslandCore::Helpers::ToolTipHelper::SetGlobalToolTipThemeProvider(*this);
+    //IslandCore::Helpers::ToolTipHelper::SetExtendedToolTipStyle();
+    //IslandCore::Helpers::ToolTipHelper::SetGlobalToolTipThemeProvider(*this);
 
     //Windows::ApplicationModel::Resources::ResourceLoader loader;
     auto loader = Windows::ApplicationModel::Resources::ResourceLoader::GetForCurrentView(L"BlankApp1/Resources");
     auto string = loader.GetString(L"Click/Content");
 
-    Loaded([window, this](IInspectable const& sender, Windows::UI::Xaml::RoutedEventArgs const& args)
+    Loaded([this](IInspectable const& sender, Windows::UI::Xaml::RoutedEventArgs const& args)
     {
         RootNavigation().PaneTitle(L" ");
         RootNavigation().PaneTitle(L"");
+
+        _pageAcrylic = Resources().Lookup(box_value(L"PageAcrylic")).as<Windows::UI::Xaml::Media::AcrylicBrush>();
+    });
+
+    window.ActualThemeChanged([this](Windows::UI::Xaml::FrameworkElement const& sender, Windows::Foundation::IInspectable const& args)
+    {
+        bool islight = sender.ActualTheme() == Windows::UI::Xaml::ElementTheme::Light;
+        
+        auto u = islight ? 0xf3 : 0x20;
+
+        _pageAcrylic.TintColor(Windows::UI::ColorHelper::FromArgb(0xff, u, u, u));
+        _pageAcrylic.FallbackColor(Windows::UI::ColorHelper::FromArgb(0xff, u, u, u));
+
     });
 }
 
@@ -74,7 +93,7 @@ void MainPage::ExtendToggleSwitch_Toggled(winrt::Windows::Foundation::IInspectab
 void MainPage::ComboBox_SelectionChanged(winrt::Windows::Foundation::IInspectable const& sender, winrt::Windows::UI::Xaml::Controls::SelectionChangedEventArgs const& e)
 {
     auto theme = (Windows::UI::Xaml::ElementTheme)ThemeComboBox().SelectedIndex();
-    RequestedTheme(theme);
+    App::_current->_window.RequestedTheme(theme);
 
     bool islight = ActualTheme() == Windows::UI::Xaml::ElementTheme::Light;
     ResetBackground(islight);
@@ -125,4 +144,79 @@ void MainPage::Tips_Closing(winrt::Microsoft::UI::Xaml::Controls::TeachingTip co
 void MainPage::SuggestBox_GotFocus(winrt::Windows::Foundation::IInspectable const& sender, winrt::Windows::UI::Xaml::RoutedEventArgs const& e)
 {
     OutputDebugStringW(L"Focused");
+}
+
+void MainPage::VisibleToggleSwitch_Toggled(winrt::Windows::Foundation::IInspectable const& sender, winrt::Windows::UI::Xaml::RoutedEventArgs const& e)
+{
+    App::_current->_window.IsTitleBarButtonsVisible(VisibleToggleSwitch().IsOn());
+}
+
+void MainPage::TitleBarButtonHeightComboBox_SelectionChanged(winrt::Windows::Foundation::IInspectable const& sender, winrt::Windows::UI::Xaml::Controls::SelectionChangedEventArgs const& e)
+{
+    if (TitleBarButtonHeightComboBox().SelectedIndex() == 0)
+    {
+        // Handle Standard selection
+        App::_current->_window.TitleBarButtonHeightOption(IslandCore::TitleBarButtonHeightOption::Standard);
+    }
+    else if (TitleBarButtonHeightComboBox().SelectedIndex() == 1)
+    {
+        // Handle Tall selection
+        App::_current->_window.TitleBarButtonHeightOption(IslandCore::TitleBarButtonHeightOption::Tall);
+    }
+}
+
+void MainPage::CreateMainPage_Click(winrt::Windows::Foundation::IInspectable const& sender, winrt::Windows::UI::Xaml::RoutedEventArgs const& e)
+{
+    Windows::UI::Xaml::Controls::Border border;
+
+    border.BorderThickness({ 1,1,1,1 });
+    border.BorderBrush(Windows::UI::Xaml::Media::SolidColorBrush{ Windows::UI::Colors::Black() });
+    border.Margin({ 48, 48, 48, 48 });
+
+    IslandCore::Window window;
+
+    window.Title(L"DesktopWindowXamlSource");
+    window.ExtendsContentIntoTitleBar(true);
+    window.RequestedTheme(Windows::UI::Xaml::ElementTheme::Light);
+    //window.Background(Windows::UI::Xaml::Media::SolidColorBrush{ Windows::UI::Colors::White() });
+    //window.Content(border);
+    window.Activate();
+}
+
+void MainPage::ShowPopup_Click(winrt::Windows::Foundation::IInspectable const& sender, winrt::Windows::UI::Xaml::RoutedEventArgs const& e)
+{
+    Popup1().IsOpen(true);
+
+    auto popups = Windows::UI::Xaml::Media::VisualTreeHelper::GetOpenPopupsForXamlRoot(XamlRoot());
+    auto counts = popups.Size();
+    auto popup = popups.GetAt(0);
+
+    auto popupRoot = Windows::UI::Xaml::Media::VisualTreeHelper::GetParent(popup.Child());
+    auto name = winrt::get_class_name(popupRoot);
+
+    auto host = Windows::UI::Xaml::Media::VisualTreeHelper::GetParent(popupRoot);
+    hstring str;
+    if (host)
+    {
+        str = winrt::get_class_name(host);
+    }
+
+    //Popup1().RequestedTheme();
+}
+
+void winrt::BlankApp1::implementation::MainPage::Button_Click_3(winrt::Windows::Foundation::IInspectable const& sender, winrt::Windows::UI::Xaml::RoutedEventArgs const& e)
+{
+    Popup1().IsOpen(false);
+}
+
+void winrt::BlankApp1::implementation::MainPage::TintOpacitySlider_ValueChanged(winrt::Windows::Foundation::IInspectable const& sender, winrt::Windows::UI::Xaml::Controls::Primitives::RangeBaseValueChangedEventArgs const& e)
+{
+    auto newValue = TintOpacitySlider().Value();
+    _pageAcrylic.TintOpacity(newValue);
+}
+
+void winrt::BlankApp1::implementation::MainPage::TintLuminosityOpacitySlider_ValueChanged(winrt::Windows::Foundation::IInspectable const& sender, winrt::Windows::UI::Xaml::Controls::Primitives::RangeBaseValueChangedEventArgs const& e)
+{
+    auto newValue = TintLuminosityOpacitySlider().Value();
+    _pageAcrylic.TintLuminosityOpacity(newValue);
 }

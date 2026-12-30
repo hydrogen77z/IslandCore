@@ -2,6 +2,8 @@
 #include "Window.g.h"
 #include "IslandHelper.h"
 
+#define ARGB(x) { static_cast<uint8_t>((x >> 24) & 0xff), static_cast<uint8_t>((x >> 16) & 0xff), static_cast<uint8_t>((x >> 8) & 0xff), static_cast<uint8_t>(x & 0xff) }
+
 namespace winrt::IslandCore::implementation
 {
     struct Window : WindowT<Window>
@@ -33,22 +35,34 @@ namespace winrt::IslandCore::implementation
         winrt::Windows::Graphics::SizeInt32 Size();
         winrt::Windows::Graphics::RectInt32 Bounds();
         bool IsVisible();
+        bool IsMaximized();
 
         bool ExtendsContentIntoTitleBar();
         void ExtendsContentIntoTitleBar(bool value);
-        IslandCore::TitleBarHeightOption TitleBarHeightOption();
-        void TitleBarHeightOption(IslandCore::TitleBarHeightOption const& value);
-        void SetTitleBar(Windows::UI::Xaml::UIElement const& titleBar);
+
+        bool IsTitleBarButtonsVisible();
+        void IsTitleBarButtonsVisible(bool value);
+
+        winrt::IslandCore::TitleBarButtonHeightOption TitleBarButtonHeightOption();
+        void TitleBarButtonHeightOption(winrt::IslandCore::TitleBarButtonHeightOption const& value);
+
+        double TitleBarHeight();
+        void TitleBarHeight(double value);
+
+        Windows::UI::Xaml::ElementTheme RequestedTheme();
+        void RequestedTheme(Windows::UI::Xaml::ElementTheme const& value);
+
+        Windows::UI::Xaml::ElementTheme ActualTheme();
+
         Windows::Foundation::Collections::IVector<winrt::Windows::UI::Xaml::UIElement> PassthroughElements();
         void RecomputeDragRegions();
-
-        winrt::IslandCore::WindowBackdropType WindowBackdropType();
-        void WindowBackdropType(winrt::IslandCore::WindowBackdropType const& value);
 
         void Move(int32_t x, int32_t y);
         void Resize(int32_t width, int32_t height);
         void SetPosition(int32_t x, int32_t y, int32_t width, int32_t height);
 
+        winrt::event_token ActualThemeChanged(winrt::Windows::Foundation::TypedEventHandler<winrt::Windows::UI::Xaml::FrameworkElement, winrt::Windows::Foundation::IInspectable> const& handler);
+        void ActualThemeChanged(winrt::event_token const& token) noexcept;
         winrt::event_token Activated(winrt::Windows::Foundation::TypedEventHandler<winrt::IslandCore::Window, winrt::IslandCore::WindowActivatedEventArgs> const& handler);
         void Activated(winrt::event_token const& token) noexcept;
         winrt::event_token Closing(winrt::Windows::Foundation::TypedEventHandler<winrt::IslandCore::Window, winrt::IslandCore::WindowClosingEventArgs> const& handler);
@@ -62,110 +76,194 @@ namespace winrt::IslandCore::implementation
         winrt::event<winrt::Windows::Foundation::TypedEventHandler<winrt::IslandCore::Window, winrt::IslandCore::WindowClosingEventArgs>> _Closing;
         winrt::event<winrt::Windows::Foundation::TypedEventHandler<winrt::IslandCore::Window, winrt::Windows::Foundation::IInspectable>> _Closed;
         winrt::event<winrt::Windows::Foundation::TypedEventHandler<winrt::IslandCore::Window, winrt::IslandCore::WindowSizeChangedEventArgs>> _SizeChanged;
+        #pragma endregion
+
         void OnActivatedChanged(WPARAM activated);
         bool OnClosing();
         void OnClosed();
-        void OnCleanWindowResources();
         void OnClosedFromApplication(IInspectable const& sender, IInspectable const& args);
-        void OnSizeChanged(int width, int height);
-        #pragma endregion
+        void OnSizeChanged(int32_t width, int32_t height);
+        void OnRootContainerLoadedOnce();
 
-        void SetXamlIslandSize(int width, int height) const;
+        void SetNewDpi(UINT newDpi);
+        void SetXamlIslandSize(int32_t width, int32_t height) const;
+        void OnXamlContentSizeChanged(Windows::Foundation::IInspectable const& sender, Windows::UI::Xaml::SizeChangedEventArgs const& args);
         void OnContentActualThemeChanged(Windows::UI::Xaml::FrameworkElement const& sender, IInspectable const& args);
-        void OnReloadCaptionForegroundResources(bool isLight);
-        void OnReloadCaptionAccentColorResourcesWithoutDispatcher();
-        void OnSystemColorValuesChanged(Windows::UI::ViewManagement::UISettings const& sender, Windows::Foundation::IInspectable const& e);
+        void OnReloadCaptionAccentResources(bool reloadSettings);
+        void OnReloadCaptionThemeResources(bool isLight);
+
+        int32_t GetTitleBarHeight() const;
+
         void UpdateExtendsContentIntoTitleBar();
+        void UpdateSystemBorderHeight();
         void UpdateWindowPosition() const;
         void UpdateExtendedFrameSize() const;
         void UpdateWindowTitleBarSize() const;
-        void UpdateWindowTitleBarRegions(int width, int height) const;
-        void OnTitleBarElementSizeChanged(IInspectable const& sender, Windows::UI::Xaml::SizeChangedEventArgs const& args);
+        void UpdateWindowTitleBarDragRegions() const;
         void OnTitleBarPassthroughElementsChanged(Windows::Foundation::Collections::IObservableVector<Windows::UI::Xaml::UIElement> const& sender, Windows::Foundation::Collections::IVectorChangedEventArgs const& args);
 
-        uint32_t GetTitleBarHeight() const;
-
-		// Message handler for the window
+        // Message handler for the window
         LRESULT OnNcCalcSize(WPARAM wParam, LPARAM lParam);
-        LRESULT OnNcHitTest(POINT pt);
+        LRESULT OnNcHitTest(LONG relativeRightX, LONG relativeY);
 
         LRESULT WindowProc(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lParam);
         LRESULT WindowTitleProc(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lParam);
 
         template <bool _IsTitleBar> static LRESULT __stdcall WndProc(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lParam);
 
+        static constexpr int32_t _CaptionButtonWidth = 46;
+        static constexpr int32_t _CaptionButtonStandardHeight = 32;
+        static constexpr int32_t _CaptionButtonTallHeight = 48;
+
         double _MinWidth{};
         double _MinHeight{};
         double _MaxWidth{ std::numeric_limits<double>::infinity() };
         double _MaxHeight{ std::numeric_limits<double>::infinity() };
-        winrt::IslandCore::WindowBackdropType _WindowBackdropType{ winrt::IslandCore::WindowBackdropType::None };
 
         bool _ExtendsContentIntoTitleBar{ false };
-        IslandCore::TitleBarHeightOption _TitleBarHeightOption{ IslandCore::TitleBarHeightOption::Standard };
-        uint32_t _titleBarMinHeight{ 32 };
+        bool _IsTitleBarButtonsVisible{ true };
+
+        // Extra Member
+        bool _isAccentCaptionEnabled{ false };
+        bool _isAccentLight{ false };
+        // Extra Member End
+
+        IslandCore::TitleBarButtonHeightOption _TitleBarButtonHeightOption{ IslandCore::TitleBarButtonHeightOption::Standard };
+        double _TitleBarHeight{ 0 };
 
         winrt::event_token _ClosedFromApplication{};
-        winrt::event_token _TitleBarElementSizeChangedEvent{};
+        //winrt::event_token _TitleBarElementSizeChangedEvent{};
         Windows::Foundation::Collections::IObservableVector<winrt::Windows::UI::Xaml::UIElement> _PassthroughElements{ single_threaded_observable_vector<winrt::Windows::UI::Xaml::UIElement>() };
 
-        Windows::System::DispatcherQueue _dispatcher{ nullptr };
-        winrt::event_token _ContentActualThemeChangedEvent{};
-        winrt::event_token _ColorValuesChangedEvent{};
-        Windows::UI::Xaml::UIElement _titleBarElement{ nullptr };
+        //Windows::System::DispatcherQueue _dispatcher{ nullptr };
         Windows::UI::Xaml::Controls::Grid _rootContainer{};
         Windows::UI::Xaml::Controls::ContentPresenter _contentPresenter{};
 
+        template <typename P, int32_t _Offset> constexpr P DipToPixel_Offset(P value) const
+        {
+            return static_cast<P>((value * _currentDpi + _Offset) / USER_DEFAULT_SCREEN_DPI);
+        }
+
+        template <typename P> constexpr P DipToPixel(P value) const
+        {
+            return DipToPixel_Offset<P, USER_DEFAULT_SCREEN_DPI / 2>(value);
+        }
+        template <typename P> constexpr P DipToPixelFloor(P value) const
+        {
+            return DipToPixel_Offset<P, 0>(value);
+        }
+        template <typename P> constexpr P DipToPixelCeil(P value) const
+        {
+            return DipToPixel_Offset<P, USER_DEFAULT_SCREEN_DPI - 1>(value);
+        }
+
+        template <typename T, typename P> constexpr T DipToPixelTo(P value) const
+        {
+            return static_cast<T>(DipToPixel<P>(value));
+        }
+        template <typename T, typename P> constexpr T DipToPixelFloorTo(P value) const
+        {
+            return static_cast<T>(DipToPixelFloor<P>(value));
+        }
+        template <typename T, typename P> constexpr T DipToPixelCeilTo(P value) const
+        {
+            return static_cast<T>(DipToPixelCeil<P>(value));
+        }
+
         // Caption Buttons
-        inline static constexpr uint32_t _CaptionButtonWidth = 46;
-        void UpdateCaptionButtons();
+        void UpdateCaptionButtonsHeightAndVisible();
+        void UpdateCaptionButtonsScale();
         void TryInitializeCaptionButtons();
-        bool TryGetButtonForPoint(POINT point, int clientWidth, LRESULT& button) const;
 
-        void SetCaptionNormalStyle(Windows::UI::Xaml::Controls::ContentPresenter const& button);
-        void SetCaptionMinMaxPointerOverStyle(Windows::UI::Xaml::Controls::ContentPresenter const& button);
-        void SetCaptionClosePointerOverStyle();
+        void SetCaption_NormalStyle(Windows::UI::Xaml::Controls::ContentPresenter const& button);
+        void SetCaption_PointerOverStyle(Windows::UI::Xaml::Controls::ContentPresenter const& button);
+        void SetCaption_ClosePointerOverStyle();
+        void SetCaption_PressedStyle(Windows::UI::Xaml::Controls::ContentPresenter const& button);
+        void SetCaption_ClosePressedStyle();
 
-        void SetCaptionMinMaxPressedStyle(Windows::UI::Xaml::Controls::ContentPresenter const& button);
-        void SetCaptionClosePressedStyle();
+        //void SetCaptionNormalStyle(Windows::UI::Xaml::Controls::ContentPresenter const& button);
+        //void SetCaptionMinMaxPointerOverStyle(Windows::UI::Xaml::Controls::ContentPresenter const& button);
+        //void SetCaptionClosePointerOverStyle();
+        //void SetCaptionMinMaxPressedStyle(Windows::UI::Xaml::Controls::ContentPresenter const& button);
+        //void SetCaptionClosePressedStyle();
 
-        void SetCaptionMaximized();
-        void SetCaptionActivated();
-        void SetCaptionNormal();
+        void SetCaption_Maximized();
+        void SetCaption_Activated();
+        void SetCaption_Cleared();
 
-        void SetCaptionPointerOverOrNormal(bool cond, LRESULT button);
-        void SetCaptionPressedOrNormal(bool cond, LRESULT button);
+        //void SetCaptionPointerOverOrNormal(bool cond, WPARAM button);
+        //void SetCaptionPressedOrNormal(bool cond, WPARAM button);
 
-        void SetCaptionPointerOver(LRESULT button);
-        void SetCaptionPressed(LRESULT button);
-        void SetCaptionReleased();
-        void SetCaptionReleased(LRESULT button);
+        void SetCaption_PointerOver(WPARAM button);
+        void SetCaption_Pressed(WPARAM button);
+        void SetCaption_Normal();
+
+        void SetCaption_MoveTo(WPARAM button);
+        void SetCaption_ButtonDown(WPARAM button);
+        void SetCaption_ButtonUp(WPARAM button);
+
+        //void SetCaptionPointerOver(LRESULT button);
+        //void SetCaptionPressed(LRESULT button);
+        //void SetCaptionReleased();
+        //void SetCaptionReleased(LRESULT button);
 
         bool _isActivated{ true };
         bool _isMaximized{ false };
         bool _isTracking{ false };
         bool _isNormal{ false };
-        std::optional<LRESULT> _pressedButton{};
-        Windows::UI::Xaml::Media::SolidColorBrush _transparentBrush{ nullptr };
-        Windows::UI::Xaml::Media::SolidColorBrush _accentBrush{};
-        Windows::UI::Xaml::Media::SolidColorBrush _accentLight1Brush{};
 
-        static constexpr Windows::UI::Color _LightForeground{ 0xe4, 0, 0, 0 };
-        static constexpr Windows::UI::Color _LightPointerOverForeground{ 0xff, 0, 0, 0 };
-        static constexpr Windows::UI::Color _LightPressedForeground{ 0x9e, 0, 0, 0 };
+        bool _isEnterSizeMove{ false };
+        bool _isSizing{ false };
+        bool _disableAutoRecomputeDragRegions{ false };
+        bool _isDestroying{ false };
 
-        static constexpr Windows::UI::Color _DarkForeground{ 0xff, 0xff, 0xff, 0xff };
-        static constexpr Windows::UI::Color _DarkPointerOverForeground = _DarkForeground;
-        static constexpr Windows::UI::Color _DarkPressedForeground{ 0xc5, 0xff, 0xff, 0xff };
+        int32_t _resizeBorderHeight{ 0 };
+        int32_t _clientReserveBorderHeight{ 1 };
+        //int32_t _captionButtonHeight{ _CaptionButtonStandardHeight };
 
-        Windows::UI::Xaml::Media::SolidColorBrush _foregroundBrush{};
-        Windows::UI::Xaml::Media::SolidColorBrush _foregroundPointerOverBrush{};
-        Windows::UI::Xaml::Media::SolidColorBrush _foregroundPressedBrush{};
+        int32_t _actualCaptionButtonWidth{};
+        int32_t _actualCaptionButtonHeight{};
 
-        Windows::UI::Xaml::Media::SolidColorBrush _closeForegroundPointerOverBrush{ _DarkForeground };
-        Windows::UI::Xaml::Media::SolidColorBrush _closeForegroundPressedBrush{ _DarkPressedForeground };
+        //double _actualCaptionButtonWidth{};
+        WPARAM _pressedButton{};
 
-        Windows::UI::Xaml::Media::SolidColorBrush _closeBrush{ Windows::UI::Color{ 0xff, 0xc4, 0x2b, 0x1c } };
-        Windows::UI::Xaml::Media::SolidColorBrush _closePressedBrush{ Windows::UI::Color{ 0xff, 0xb3, 0x27, 0x1c } };
+        static constexpr Windows::UI::Color _LightForeground                        = ARGB(0xE4000000);
+        static constexpr Windows::UI::Color _LightPointerOverForeground             = ARGB(0xFF000000);
+        static constexpr Windows::UI::Color _LightPressedForeground                 = ARGB(0x9E000000);
+
+        static constexpr Windows::UI::Color _DarkForeground                         = ARGB(0xFFFFFFFF);
+        static constexpr Windows::UI::Color _DarkPointerOverForeground              = ARGB(0xFFFFFFFF);
+        static constexpr Windows::UI::Color _DarkPressedForeground                  = ARGB(0xC5FFFFFF);
+
+        static constexpr Windows::UI::Color _LightNoAccentInactiveForeground        = ARGB(0x5C000000);
+        static constexpr Windows::UI::Color _LightNoAccentPointerOverBackground     = ARGB(0x0F000000);
+        static constexpr Windows::UI::Color _LightNoAccentPressedBackground         = ARGB(0x0A000000);
+
+        static constexpr Windows::UI::Color _DarkNoAccentInactiveForeground         = ARGB(0x5DFFFFFF);
+        static constexpr Windows::UI::Color _DarkNoAccentPointerOverBackground      = ARGB(0x0FFFFFFF);
+        static constexpr Windows::UI::Color _DarkNoAccentPressedBackground          = ARGB(0x0AFFFFFF);
+
+        static constexpr Windows::UI::Color _ClosePointerOverBackground             = ARGB(0xFFC42B1C);
+        static constexpr Windows::UI::Color _ClosePressedBackground                 = ARGB(0xFFB3271C);
+
+        Windows::UI::Xaml::Media::SolidColorBrush _transparentBrush{};
+
+        Windows::UI::Xaml::Media::SolidColorBrush _normalForegroundBrush{};
+        Windows::UI::Xaml::Media::SolidColorBrush _pointerOverForegroundBrush{};
+        Windows::UI::Xaml::Media::SolidColorBrush _pressedForegroundBrush{};
+
+        Windows::UI::Xaml::Media::SolidColorBrush _inactiveForegroundBrush{};             // Relative -> AccentDark1
+        Windows::UI::Xaml::Media::SolidColorBrush _pointerOverBackgroundBrush{};          // Relative -> Accent 
+        Windows::UI::Xaml::Media::SolidColorBrush _pressedBackgroundBrush{};              // Relative -> AccentLight1
+
+        Windows::UI::Xaml::Media::SolidColorBrush _closePointerOverForegroundBrush{ _DarkForeground };
+        Windows::UI::Xaml::Media::SolidColorBrush _closePressedForegroundBrush{ _DarkPressedForeground };
+
+        Windows::UI::Xaml::Media::SolidColorBrush _closePointerOverBackgroundBrush{ _ClosePointerOverBackground };
+        Windows::UI::Xaml::Media::SolidColorBrush _closePressedBackgroundBrush{ _ClosePressedBackground };
+
+        Windows::UI::Composition::CompositionVisualSurface _visualSurface{ nullptr };
+        Windows::UI::Composition::SpriteVisual _spriteVisual{ nullptr };
 
         Windows::UI::Xaml::Controls::Canvas _captionButtons{};
         Windows::UI::Xaml::Controls::ContentPresenter _minimizeButton{ nullptr };
@@ -173,15 +271,15 @@ namespace winrt::IslandCore::implementation
         Windows::UI::Xaml::Controls::ContentPresenter _closeButton{ nullptr };
 
         // Core Members
-        HWND _hWnd;
-        HWND _hWnd_Xaml_Island;
-        HWND _hWnd_TitleBar;
-        HWND _hWnd_Core;
+        HWND _hWnd{};
+        HWND _hWnd_Xaml_Island{};
+        HWND _hWnd_TitleBar{};
         DWORD _styles{};
-        UINT _currentDpi{ 0 };
+        int32_t _currentDpi{ USER_DEFAULT_SCREEN_DPI };
 
-        //IFrameworkApplicationPrivate* _interface{ nullptr };
-        winrt::Windows::UI::Xaml::Hosting::DesktopWindowXamlSource _windowXamlSource;
+        Windows::UI::Xaml::Hosting::DesktopWindowXamlSource _windowXamlSource;
+        Windows::UI::Composition::Desktop::DesktopWindowTarget _desktopWindowTarget{ nullptr };
+        Windows::UI::Xaml::FrameworkElement _popupRoot{ nullptr };
     };
 }
 namespace winrt::IslandCore::factory_implementation

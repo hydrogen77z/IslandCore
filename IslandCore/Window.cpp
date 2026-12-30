@@ -2,6 +2,7 @@
 #include "Application.h"
 #include "Window.h"
 #include "Window.g.cpp"
+#include <inspectable.h>
 #include <windows.ui.xaml.hosting.desktopwindowxamlsource.h>
 
 using winrt::IslandCore::implementation::Window;
@@ -9,7 +10,7 @@ using winrt::IslandCore::implementation::Window;
 static const wchar_t* _className = L"IslandCoreClass";
 static const wchar_t* _titleBarClassName = L"IslandCoreTitleClass";
 
-void Window_TakeFocusRequested(winrt::Windows::UI::Xaml::Hosting::DesktopWindowXamlSource const& sender, winrt::Windows::UI::Xaml::Hosting::DesktopWindowXamlSourceTakeFocusRequestedEventArgs const& args)
+static void Window_TakeFocusRequested(winrt::Windows::UI::Xaml::Hosting::DesktopWindowXamlSource const& sender, winrt::Windows::UI::Xaml::Hosting::DesktopWindowXamlSourceTakeFocusRequestedEventArgs const& args)
 {
     if (args.Request().Reason() < winrt::Windows::UI::Xaml::Hosting::XamlSourceFocusNavigationReason::Left)
     {
@@ -23,14 +24,6 @@ Window::Window()
     [[maybe_unused]] static int _ = [instance]
     {
         WNDCLASSEXW windowclass{};
-        auto check = [](ATOM result)
-        {
-            if (0 == result)
-            {
-                throw hresult_error{ E_FAIL, L"RegisterClassExW failed." };
-            }
-        };
-
         windowclass.cbSize = sizeof windowclass;
 
         windowclass.hInstance = instance;
@@ -38,12 +31,12 @@ Window::Window()
         windowclass.lpfnWndProc = WndProc<false>;
         windowclass.hCursor = LoadCursorW(instance, IDC_ARROW);
 
-        check(RegisterClassExW(&windowclass));
+        winrt::check_bool(RegisterClassExW(&windowclass));
 
         windowclass.lpszClassName = _titleBarClassName;
         windowclass.lpfnWndProc = WndProc<true>;
 
-        check(RegisterClassExW(&windowclass));
+        winrt::check_bool(RegisterClassExW(&windowclass));
         return 0;
     }();
 
@@ -57,12 +50,12 @@ Window::Window()
     _windowXamlSource.TakeFocusRequested(Window_TakeFocusRequested);
 
     _styles = static_cast<DWORD>(GetWindowLongPtr(_hWnd, GWL_STYLE));
-    _currentDpi = GetDpiForWindow(_hWnd);
-    _dispatcher = Windows::System::DispatcherQueue::GetForCurrentThread();
-    _ClosedFromApplication = Application::_current->AddWindow({ this, &Window::OnClosedFromApplication });
+    //_dispatcher = Windows::System::DispatcherQueue::GetForCurrentThread();
+    _ClosedFromApplication = Application::_current->AddWindow({ get_strong(), &Window::OnClosedFromApplication});
 
-    // TitleBar
+    // TitleBar Window, WS_EX_LAYERED | WS_EX_NOPARENTNOTIFY | WS_EX_NOREDIRECTIONBITMAP | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT
     _hWnd_TitleBar = CreateWindowExW(WS_EX_LAYERED | WS_EX_NOPARENTNOTIFY | WS_EX_NOREDIRECTIONBITMAP | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT, _titleBarClassName, L"", WS_CHILD | WS_MINIMIZEBOX | WS_MAXIMIZEBOX, 0, 0, 0, 0, _hWnd, nullptr, instance, this);
+    
     SetLayeredWindowAttributes(_hWnd_TitleBar, 0, 255, LWA_ALPHA);
 
     if (IslandHelper::_IsWin11)
@@ -70,81 +63,152 @@ Window::Window()
         ChangeWindowMessageFilterEx(_hWnd, WM_GETTITLEBARINFOEX, MSGFLT_ALLOW, nullptr);
     }
 
-    Windows::UI::Xaml::Controls::Canvas::SetZIndex(_contentPresenter, 0);
-    Windows::UI::Xaml::Controls::Canvas::SetZIndex(_captionButtons, 1);
-
     _rootContainer.Children().Append(_contentPresenter);
     _rootContainer.Children().Append(_captionButtons);
+    _rootContainer.SizeChanged({ this, &Window::OnXamlContentSizeChanged });
+    _rootContainer.ActualThemeChanged({ this, &Window::OnContentActualThemeChanged });
+
+    _rootContainer.RegisterPropertyChangedCallback(Windows::UI::Xaml::FrameworkElement::RequestedThemeProperty(), [this](Windows::UI::Xaml::DependencyObject const& sender, Windows::UI::Xaml::DependencyProperty const& dp)
+    {
+        if (_popupRoot)
+        {
+            _popupRoot.RequestedTheme(_rootContainer.RequestedTheme());
+        }
+    });
+
+    auto token = new event_token{};
+    *token = _rootContainer.Loaded([this, token](Windows::Foundation::IInspectable const& sender, Windows::UI::Xaml::RoutedEventArgs const& args)
+    {
+        OnRootContainerLoadedOnce();
+    
+        _rootContainer.Loaded(*token);
+        delete token;
+    });
+
     _windowXamlSource.Content(_rootContainer);
 
     IslandHelper::AllowWindowDarkMode(_hWnd);
     IslandHelper::SetWindowTheme(_hWnd, Application::_current->RequestedTheme() == Windows::UI::Xaml::ApplicationTheme::Dark);
-    //UpdateExtendedFrameSize();
+
+    SetNewDpi(GetDpiForWindow(_hWnd));
+    UpdateSystemBorderHeight();
     UpdateWindowPosition();
 
-    IslandHelper::GetCurrentCoreHWnd(&_hWnd_Core);
+    RECT rc;
+    GetClientRect(_hWnd, &rc);
+    SetXamlIslandSize(rc.right, rc.bottom);
+
     IslandHelper::EnableResizeSync(_hWnd, TRUE);
 }
 
-void Window::SetXamlIslandSize(int width, int height) const
+void Window::SetNewDpi(UINT newDpi)
 {
-    // 此处与其他项目中获得的参考数据不同，不需要获取经过DPI计算后的边框，直接使用常量1，在win10/win11下均能正常工作。
-    auto topBorder = _isMaximized || !_ExtendsContentIntoTitleBar ? 0 : 1;
-    SetWindowPos(_hWnd_Xaml_Island, nullptr, 0, topBorder, width, height - topBorder, SWP_NOACTIVATE | SWP_NOZORDER | SWP_SHOWWINDOW);
+    constexpr UINT _MaxSupportDpi = 480;
+    constexpr UINT _MinSupportDpi = 96;
+
+    _currentDpi = static_cast<int32_t>(std::clamp(newDpi, _MinSupportDpi, _MaxSupportDpi));
+}
+
+void Window::SetXamlIslandSize(int32_t width, int32_t height) const
+{
+    int32_t topBorder = _isMaximized || !_ExtendsContentIntoTitleBar ? 0 : _clientReserveBorderHeight;
+    SetWindowPos(_hWnd_Xaml_Island, nullptr, 0, topBorder, width, height - topBorder , SWP_NOACTIVATE | SWP_NOZORDER | SWP_SHOWWINDOW);
+}
+
+void Window::OnXamlContentSizeChanged(Windows::Foundation::IInspectable const& sender, Windows::UI::Xaml::SizeChangedEventArgs const& args)
+{
+    if (_disableAutoRecomputeDragRegions)
+    {
+        return;
+    }
+
+    RecomputeDragRegions();
 }
 
 void Window::OnContentActualThemeChanged(Windows::UI::Xaml::FrameworkElement const& sender, IInspectable const& args)
 {
     auto actualTheme = sender.ActualTheme();
 
-    _captionButtons.RequestedTheme(actualTheme);
-    auto lightTheme = actualTheme == Windows::UI::Xaml::ElementTheme::Light;
-    OnReloadCaptionForegroundResources(lightTheme);
-    IslandHelper::SetWindowTheme(_hWnd, !lightTheme);
+    auto isLight = actualTheme == Windows::UI::Xaml::ElementTheme::Light;
+    OnReloadCaptionThemeResources(isLight);
+    //OnReloadCaptionForegroundResources(isLight);
+
+    IslandHelper::SetWindowTheme(_hWnd, !isLight);
 }
 
-void Window::OnReloadCaptionForegroundResources(bool isLight)
+void Window::OnReloadCaptionAccentResources(bool reloadSettings)
 {
-    _foregroundBrush.Color(isLight ? _LightForeground : _DarkForeground);
-}
-void Window::OnReloadCaptionAccentColorResourcesWithoutDispatcher()
-{
-    auto accent = implementation::Application::_current->_settings.GetColorValue(Windows::UI::ViewManagement::UIColorType::Accent);
-    auto isLight = ((5 * accent.G) + (2 * accent.R) + accent.B) > (8 * 128);
-    Windows::UI::Xaml::HorizontalAlignment::Left;
-    _accentBrush.Color(accent);
-    _accentLight1Brush.Color(implementation::Application::_current->_settings.GetColorValue(Windows::UI::ViewManagement::UIColorType::AccentLight1));
+    //auto accent = implementation::Application::_current->_settings.GetColorValue(Windows::UI::ViewManagement::UIColorType::Accent);
+    //auto isAccentLight = ((5 * accent.G) + (2 * accent.R) + accent.B) > (8 * 128);
+    //Windows::UI::Xaml::HorizontalAlignment::Left;
+    //_accentBrush.Color(accent);
+    //_accentLight1Brush.Color(implementation::Application::_current->_settings.GetColorValue(Windows::UI::ViewManagement::UIColorType::AccentLight1));
+    //
+    //_foregroundPointerOverBrush.Color(isAccentLight ? _LightPointerOverForeground : _DarkPointerOverForeground);
+    //_foregroundPressedBrush.Color(isAccentLight ? _LightPressedForeground : _DarkPressedForeground);
+    //
+    //if (!Content())
+    //{
+    //    auto foreground = implementation::Application::_current->_settings.GetColorValue(Windows::UI::ViewManagement::UIColorType::Foreground);
+    //    // foreground: #FF 00 00 00(Light) or #FF FF FF FF(Dark)
+    //    OnReloadCaptionForegroundResources(foreground.R == 0);
+    //}
 
-    _foregroundPointerOverBrush.Color(isLight ? _LightPointerOverForeground : _DarkPointerOverForeground);
-    _foregroundPressedBrush.Color(isLight ? _LightPressedForeground : _DarkPressedForeground);
+    constexpr const wchar_t* _ColorPrevalenceKey = L"Software\\Microsoft\\Windows\\DWM";
+    constexpr const wchar_t* _ColorPrevalenceValue = L"ColorPrevalence";
 
-    if (!Content())
+    if (reloadSettings)
     {
-        auto foreground = implementation::Application::_current->_settings.GetColorValue(Windows::UI::ViewManagement::UIColorType::Foreground);
-        // foreground: #FF 00 00 00(Light) or #FF FF FF FF(Dark)
-        OnReloadCaptionForegroundResources(foreground.R == 0);
+        DWORD dwColorPrevalence = 0;
+        DWORD dwSize = sizeof(DWORD);
+        RegGetValueW(HKEY_CURRENT_USER, _ColorPrevalenceKey, _ColorPrevalenceValue, RRF_RT_REG_DWORD, nullptr, &dwColorPrevalence, &dwSize);
+        _isAccentCaptionEnabled = dwColorPrevalence != 0;
     }
+
+    auto accentColor = implementation::Application::_current->_settings.GetColorValue(Windows::UI::ViewManagement::UIColorType::Accent);
+    _isAccentLight = ((5 * accentColor.G) + (2 * accentColor.R) + accentColor.B) > (8 * 128);
+
+    if (_isAccentCaptionEnabled)
+    {
+        _inactiveForegroundBrush.Color(implementation::Application::_current->_settings.GetColorValue(Windows::UI::ViewManagement::UIColorType::AccentDark1));
+        _pointerOverBackgroundBrush.Color(accentColor);
+        _pressedBackgroundBrush.Color(implementation::Application::_current->_settings.GetColorValue(Windows::UI::ViewManagement::UIColorType::AccentLight1));
+    }
+
+    OnReloadCaptionThemeResources(_rootContainer.ActualTheme() == Windows::UI::Xaml::ElementTheme::Light);
+}
+void Window::OnReloadCaptionThemeResources(bool isLight)
+{
+    //_foregroundBrush.Color(isLight ? _LightForeground : _DarkForeground);
+    if (!_isAccentCaptionEnabled)
+    {
+        _inactiveForegroundBrush.Color(isLight ? _LightNoAccentInactiveForeground : _DarkNoAccentInactiveForeground);
+        _pointerOverBackgroundBrush.Color(isLight ? _LightNoAccentPointerOverBackground : _DarkNoAccentPointerOverBackground);
+        _pressedBackgroundBrush.Color(isLight ? _LightNoAccentPressedBackground : _DarkNoAccentPressedBackground);
+    }
+
+    bool useLight = _isAccentCaptionEnabled ? _isAccentLight : isLight;
+
+    _normalForegroundBrush.Color(isLight ? _LightForeground : _DarkForeground);
+    _pointerOverForegroundBrush.Color(useLight ? _LightPointerOverForeground : _DarkPointerOverForeground);
+    _pressedForegroundBrush.Color(useLight ? _LightPressedForeground : _DarkPressedForeground);
 }
 
-void Window::OnSystemColorValuesChanged(Windows::UI::ViewManagement::UISettings const& sender, Windows::Foundation::IInspectable const& e)
-{
-    _dispatcher.TryEnqueue([this]
-    {
-        OnReloadCaptionAccentColorResourcesWithoutDispatcher();
-        if (_closeButton)
-        {
-            SetCaptionNormal();
-        }
-    });
-}
+//void Window::OnSystemColorValuesChanged(Windows::UI::ViewManagement::UISettings const& sender, Windows::Foundation::IInspectable const& e)
+//{
+//    _dispatcher.TryEnqueue([this]
+//    {
+//        OnReloadCaptionAccentColorResourcesWithoutDispatcher();
+//        //if (_closeButton)
+//        //{
+//        //    SetCaptionNormal();
+//        //}
+//    });
+//}
 
 static void SetXamlIslandPopupPositionWithoutDispatcher(winrt::Windows::UI::Xaml::XamlRoot const& xamlRoot, bool closeFlyout)
 {
     using namespace winrt;
-    if (xamlRoot == nullptr)
-    {
-        return;
-    }
 
     for (auto&& popup : Windows::UI::Xaml::Media::VisualTreeHelper::GetOpenPopupsForXamlRoot(xamlRoot))
     {
@@ -172,26 +236,32 @@ LRESULT Window::WindowProc(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lParam)
     {
         case WM_SIZE:
         {
-            _isMaximized = IsZoomed(_hWnd);
+            _isMaximized = wParam == SIZE_MAXIMIZED;
             if (wParam != SIZE_MINIMIZED)
             {
-                int width = LOWORD(lParam);
-                int height = HIWORD(lParam);
+                int32_t width = GET_X_LPARAM(lParam);
+                int32_t height = GET_Y_LPARAM(lParam);
 
+                UpdateWindowTitleBarSize();
                 OnSizeChanged(width, height);
                 SetXamlIslandSize(width, height);
-                UpdateWindowTitleBarSize();
-                PostMessage(_hWnd_Core, WM_SIZE, wParam, lParam);
 
+                PostMessage(IslandHelper::_hWnd_Core, WM_SIZE, wParam, lParam);
+
+                if (_spriteVisual)
+                {
+                    _spriteVisual.Offset({ static_cast<float>(width - (3 * _actualCaptionButtonWidth)), 0, 0 });
+                }
 
                 if (auto content = Content())
                 {
                     if (auto xamlRoot = content.XamlRoot())
                     {
-                        _dispatcher.TryEnqueue([xamlRoot]
-                        {
-                            SetXamlIslandPopupPositionWithoutDispatcher(xamlRoot, true);
-                        });
+                        SetXamlIslandPopupPositionWithoutDispatcher(xamlRoot, true);
+                        //_dispatcher.TryEnqueue([xamlRoot]
+                        //{
+                        //    SetXamlIslandPopupPositionWithoutDispatcher(xamlRoot, true);
+                        //});
                     }
                 }
 
@@ -203,9 +273,38 @@ LRESULT Window::WindowProc(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lParam)
         {
             if (auto content = Content())
             {
-                SetXamlIslandPopupPositionWithoutDispatcher(content.XamlRoot(), false);
+                if (auto xamlRoot = content.XamlRoot())
+                {
+                    SetXamlIslandPopupPositionWithoutDispatcher(xamlRoot, false);
+                }
             }
             return TRUE;
+        }
+        case WM_ENTERSIZEMOVE:
+        {
+            _disableAutoRecomputeDragRegions = true;
+            _isEnterSizeMove = true;
+            break;
+        }
+        case WM_SIZING:
+        {
+            if (_isEnterSizeMove && !_isSizing)
+            {
+                SetWindowRgn(_hWnd_TitleBar, nullptr, FALSE);
+            }
+            _isSizing = true;
+            break;
+        }
+        case WM_EXITSIZEMOVE:
+        {
+            if (_isEnterSizeMove && _isSizing)
+            {
+                RecomputeDragRegions();
+            }
+            _disableAutoRecomputeDragRegions = false;
+            _isEnterSizeMove = false;
+            _isSizing = false;
+            break;
         }
         case WM_NCCALCSIZE:
         {
@@ -219,29 +318,6 @@ LRESULT Window::WindowProc(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lParam)
             UpdateExtendedFrameSize();
             return result;
         }
-        case WM_PAINT:
-        {
-            if (IslandHelper::_IsWin11 || _isMaximized)
-            {
-                break;
-            }
-
-            PAINTSTRUCT ps;
-            if (HDC hdc = BeginPaint(_hWnd, &ps))
-            {
-                if (ps.rcPaint.top < 1)
-                {
-                    RECT rc = ps.rcPaint;
-                    rc.bottom = 1;
-
-                    static HBRUSH borderBrush = (HBRUSH)GetStockObject(BLACK_BRUSH);
-                    FillRect(hdc, &rc, borderBrush);
-                }
-
-                EndPaint(_hWnd, &ps);
-            }
-            return 0;
-        }
         case WM_NCHITTEST:
         {
             if (!_ExtendsContentIntoTitleBar)
@@ -249,27 +325,34 @@ LRESULT Window::WindowProc(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lParam)
                 break;
             }
 
-            if (auto result = OnNcHitTest({ GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam) }); result != -1)
+            RECT rc;
+            GetWindowRect(_hWnd_TitleBar, &rc);
+
+            POINT pt{ GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam) };
+            if (!PtInRect(&rc, pt))
             {
-                return result;
+                break;
             }
-            break;
+            return OnNcHitTest(rc.right - pt.x, pt.y - rc.top);
         }
         case WM_GETTITLEBARINFOEX:
         {
-            if (_ExtendsContentIntoTitleBar && _TitleBarHeightOption != IslandCore::TitleBarHeightOption::Collapsed)
+            if (_ExtendsContentIntoTitleBar && _IsTitleBarButtonsVisible)
             {
                 auto titleBarInfo = (TITLEBARINFOEX*)lParam;
                 if (titleBarInfo->cbSize >= sizeof TITLEBARINFOEX)
                 {
-                    auto maxButtonWidth = _CaptionButtonWidth * _currentDpi / USER_DEFAULT_SCREEN_DPI;
-                    auto maxButtonHeight = _maximizeButton.ActualHeight() * _currentDpi / USER_DEFAULT_SCREEN_DPI;
+                    //auto maxButtonWidth = _CaptionButtonWidth * _currentDpi / USER_DEFAULT_SCREEN_DPI;
+                    //auto maxButtonHeight = _captionButtonHeight * _currentDpi / USER_DEFAULT_SCREEN_DPI;
+                    //auto maxButtonWidth = DipToPixel(_CaptionButtonWidth);
+                    //auto maxButtonHeight = DipToPixel(_captionButtonHeight);
 
                     RECT& rc = titleBarInfo->rgrect[3];
                     GetWindowRect(_hWnd_TitleBar, &rc);
-                    rc.right -= maxButtonWidth;
-                    rc.left = rc.right - maxButtonWidth;
-                    rc.bottom = rc.top + maxButtonHeight;
+
+                    rc.right -= _actualCaptionButtonWidth;
+                    rc.left = rc.right - _actualCaptionButtonWidth;
+                    rc.bottom = rc.top + _actualCaptionButtonHeight;
                     return TRUE;
                 }
             }
@@ -277,25 +360,40 @@ LRESULT Window::WindowProc(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lParam)
         }
         case WM_ACTIVATE:
         {
+            if (_isDestroying)
+            {
+                break;
+            }
+
             auto state = LOWORD(wParam);
             _isActivated = state != WA_INACTIVE;
-            SetCaptionActivated();
+            if (_isActivated)
+            {
+                IslandHelper::SetCoreWindowParent(_hWnd);
+            }
+            SetCaption_Activated();
             OnActivatedChanged(state);
             return 0;
         }
         case WM_GETMINMAXINFO:
         {
             auto pInfo = (PMINMAXINFO)lParam;
-            pInfo->ptMinTrackSize.x = (LONG)_MinWidth;
-            pInfo->ptMinTrackSize.y = (LONG)_MinHeight;
+
+            LONG minWidth = DipToPixelCeilTo<LONG>(_MinWidth);
+            pInfo->ptMinTrackSize.x = std::clamp(minWidth, pInfo->ptMinTrackSize.x, pInfo->ptMaxTrackSize.x);
+
+            LONG minHeight = DipToPixelCeilTo<LONG>(_MinHeight);
+            pInfo->ptMinTrackSize.y = std::clamp(minHeight, pInfo->ptMinTrackSize.y, pInfo->ptMaxTrackSize.y);
 
             if (!std::isinf(_MaxWidth))
             {
-                pInfo->ptMaxTrackSize.x = _MaxWidth;
+                LONG maxWidth = DipToPixelFloorTo<LONG>(_MaxWidth);
+                pInfo->ptMaxTrackSize.x = std::clamp(maxWidth, minWidth, pInfo->ptMaxTrackSize.x);
             }
             if (!std::isinf(_MaxHeight))
             {
-                pInfo->ptMaxTrackSize.y = _MaxHeight;
+                LONG maxHeight = DipToPixelFloorTo<LONG>(_MaxHeight);
+                pInfo->ptMaxTrackSize.y = std::clamp(maxHeight, minHeight, pInfo->ptMaxTrackSize.y);
             }
             return 0;
         }
@@ -314,7 +412,9 @@ LRESULT Window::WindowProc(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lParam)
         }
         case WM_DPICHANGED:
         {
-            _currentDpi = LOWORD(wParam);
+            SetNewDpi(LOWORD(wParam));
+            UpdateSystemBorderHeight();
+            UpdateCaptionButtonsScale();
 
             RECT* newRect = (RECT*)lParam;
             SetWindowPos(_hWnd,
@@ -325,17 +425,18 @@ LRESULT Window::WindowProc(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lParam)
                          newRect->bottom - newRect->top,
                          SWP_NOZORDER | SWP_NOACTIVATE
             );
+
             break;
         }
         case WM_NCRBUTTONUP:
         {
             if (_ExtendsContentIntoTitleBar && wParam == HTCAPTION)
             {
-                POINT pt{ LOWORD(lParam), HIWORD(lParam) };
-                RECT rect;
-                GetWindowRect(_hWnd_TitleBar, &rect);
-            
-                if (!PtInRect(&rect, pt))
+                RECT rc;
+                GetWindowRect(_hWnd_TitleBar, &rc);
+
+                POINT pt{ GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam) };
+                if (!PtInRect(&rc, pt))
                 {
                     break;
                 }
@@ -359,7 +460,8 @@ LRESULT Window::WindowProc(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lParam)
                 set_info(SC_MINIMIZE, true);
                 set_info(SC_MAXIMIZE, !_isMaximized);
                 set_info(SC_CLOSE, true);
-                SetMenuDefaultItem(systemMenu, -1, FALSE);
+
+                SetMenuDefaultItem(systemMenu, static_cast<UINT>(-1), FALSE);
             
                 if (auto command = TrackPopupMenu(systemMenu, TPM_RETURNCMD, pt.x, pt.y, 0, _hWnd, nullptr); command > 0)
                 {
@@ -368,30 +470,27 @@ LRESULT Window::WindowProc(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lParam)
             }
             break;
         }
+        case WM_DWMCOLORIZATIONCOLORCHANGED:
+        {
+            OnReloadCaptionAccentResources(false);
+            return 0;
+        }
+        case WM_SETTINGCHANGE:
+        {
+            //const wchar_t* settings = reinterpret_cast<const wchar_t*>(lParam);
+            if (lParam != 0 && wcscmp(reinterpret_cast<const wchar_t*>(lParam), L"ImmersiveColorSet") == 0)
+            {
+                OnReloadCaptionAccentResources(true);
+            }
+            return 0;
+        }
         case WM_CLOSE:
         {
             // On Window Closing
-            if (OnClosing())
+            if (!OnClosing())
             {
-                return 0;
+                OnClosed();
             }
-
-            // True Close
-            OnCleanWindowResources();
-            return 0;
-        }
-        case WM_DESTROY:
-        {
-            // Release Resources
-            //_windowXamlSource.Close();
-            return 0;
-        }
-        case WM_THEMECHANGED:
-        {
-            return 0;
-        }
-        case WM_DWMCOLORIZATIONCOLORCHANGED:
-        {
             return 0;
         }
     }
@@ -400,144 +499,262 @@ LRESULT Window::WindowProc(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lParam)
 
 LRESULT Window::WindowTitleProc(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lParam)
 {
-    if (_ExtendsContentIntoTitleBar) switch (Msg)
+    if (_ExtendsContentIntoTitleBar)
     {
-        case WM_NCHITTEST:
+        switch (Msg)
         {
-            if (auto result = OnNcHitTest({ LOWORD(lParam), HIWORD(lParam) }); result != -1)
+            case WM_NCHITTEST:
             {
-                return result;
-            }
-            return HTCLIENT;
-        }
-        case WM_MOUSEMOVE:
-        {
-            POINT pt{ LOWORD(lParam), HIWORD(lParam) };
-            ClientToScreen(_hWnd_TitleBar, &pt);
-            wParam = WindowProc(_hWnd, WM_NCHITTEST, 0, MAKELPARAM(pt.x, pt.y));
-            [[fallthrough]];
-        }
-        case WM_NCMOUSEMOVE:
-        {
-            switch (wParam)
-            {
-                case HTTOP:
-                case HTTOPLEFT:
-                case HTTOPRIGHT:
-                case HTCAPTION:
-                {
-                    SetCaptionNormal();
-                    return WindowProc(_hWnd, Msg, wParam, lParam);
-                }
-                case HTMINBUTTON:
-                case HTMAXBUTTON:
-                case HTCLOSE:
-                {
-                    SetCaptionPointerOver(wParam);
+                RECT rc;
+                GetWindowRect(_hWnd_TitleBar, &rc);
 
-                    if (!_isTracking && Msg == WM_NCMOUSEMOVE)
+                POINT pt{ GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam) };
+                if (!PtInRect(&rc, pt))
+                {
+                    break;
+                }
+
+                return OnNcHitTest(rc.right - pt.x, pt.y - rc.top);
+            }
+
+            case WM_MOUSEMOVE:
+            {
+                RECT rc;
+                GetClientRect(_hWnd_TitleBar, &rc);
+
+                POINT pt{ GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam) };
+                if (!PtInRect(&rc, pt))
+                {
+                    SetCaption_MoveTo(0);
+                    break;
+                }
+
+                wParam = OnNcHitTest(rc.right - pt.x, pt.y - rc.top);
+                [[fallthrough]];
+            }
+            case WM_NCMOUSEMOVE:
+            {
+                switch (wParam)
+                {
+                    case HTCAPTION:
+                    case HTTOP:
+                    case HTTOPLEFT:
+                    case HTTOPRIGHT:
                     {
-                        TRACKMOUSEEVENT mouseEvent;
-                        mouseEvent.cbSize = sizeof mouseEvent;
-                        mouseEvent.dwFlags = TME_LEAVE | TME_NONCLIENT;
-                        mouseEvent.hwndTrack = _hWnd_TitleBar;
-                        mouseEvent.dwHoverTime = HOVER_DEFAULT;
-
-                        TrackMouseEvent(&mouseEvent);
-                        _isTracking = true;
+                        SetCaption_MoveTo(0);
+                        return WindowProc(_hWnd, Msg, wParam, lParam);
                     }
+                    case HTMINBUTTON:
+                    case HTMAXBUTTON:
+                    case HTCLOSE:
+                    {
+                        SetCaption_MoveTo(wParam);
+                        if (!_isTracking && Msg == WM_NCMOUSEMOVE)
+                        {
+                            TRACKMOUSEEVENT mouseEvent
+                            {
+                                .cbSize = sizeof TRACKMOUSEEVENT,
+                                .dwFlags = TME_LEAVE | TME_NONCLIENT,
+                                .hwndTrack = _hWnd_TitleBar,
+                                .dwHoverTime = HOVER_DEFAULT,
+                            };
+
+                            TrackMouseEvent(&mouseEvent);
+                            _isTracking = true;
+                        }
+                        break;
+                    }
+                    default:
+                        SetCaption_MoveTo(0);
+                        break;
+                }
+                break;
+            }
+
+            //case WM_MOUSEMOVE:
+            //{
+            //    POINT pt{ GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam) };
+            //    ClientToScreen(_hWnd_TitleBar, &pt);
+            //    wParam = WindowProc(_hWnd, WM_NCHITTEST, 0, MAKELPARAM(pt.x, pt.y));
+            //    //[[fallthrough]];
+            //
+            //    switch (wParam)
+            //    {
+            //        //case HTCAPTION:
+            //        //case HTTOP:
+            //        //case HTTOPLEFT:
+            //        //case HTTOPRIGHT:
+            //        //{
+            //        //    SetCaptionNormal();
+            //        //    return WindowProc(_hWnd, Msg, wParam, lParam);
+            //        //}
+            //        case HTMINBUTTON:
+            //        case HTMAXBUTTON:
+            //        case HTCLOSE:
+            //        {
+            //            SetCaptionPointerOver(wParam);
+            //
+            //            if (!_isTracking && Msg == WM_NCMOUSEMOVE)
+            //            {
+            //                TRACKMOUSEEVENT mouseEvent;
+            //                mouseEvent.cbSize = sizeof mouseEvent;
+            //                mouseEvent.dwFlags = TME_LEAVE | TME_NONCLIENT;
+            //                mouseEvent.hwndTrack = _hWnd_TitleBar;
+            //                mouseEvent.dwHoverTime = HOVER_DEFAULT;
+            //
+            //                TrackMouseEvent(&mouseEvent);
+            //                _isTracking = true;
+            //            }
+            //            break;
+            //        }
+            //        default:
+            //            SetCaptionNormal();
+            //    }
+            //    break;
+            //}
+            //case WM_NCMOUSEMOVE:
+            //{
+            //    switch (wParam)
+            //    {
+            //        //case HTCAPTION:
+            //        //case HTTOP:
+            //        //case HTTOPLEFT:
+            //        //case HTTOPRIGHT:
+            //        //{
+            //        //    SetCaptionNormal();
+            //        //    return WindowProc(_hWnd, Msg, wParam, lParam);
+            //        //}
+            //        case HTMINBUTTON:
+            //        case HTMAXBUTTON:
+            //        case HTCLOSE:
+            //        {
+            //            SetCaptionPointerOver(wParam);
+            //
+            //            if (!_isTracking && Msg == WM_NCMOUSEMOVE)
+            //            {
+            //                TRACKMOUSEEVENT mouseEvent;
+            //                mouseEvent.cbSize = sizeof mouseEvent;
+            //                mouseEvent.dwFlags = TME_LEAVE | TME_NONCLIENT;
+            //                mouseEvent.hwndTrack = _hWnd_TitleBar;
+            //                mouseEvent.dwHoverTime = HOVER_DEFAULT;
+            //
+            //                TrackMouseEvent(&mouseEvent);
+            //                _isTracking = true;
+            //            }
+            //            break;
+            //        }
+            //        default:
+            //            SetCaptionNormal();
+            //    }
+            //    break;
+            //}
+            //case WM_MOUSELEAVE:
+            //{
+            //    POINT pt{ GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam) };
+            //    ClientToScreen(_hWnd_TitleBar, &pt);
+            //    wParam = OnNcHitTest(pt);
+            //}
+            //[[fallthrough]];
+            //case WM_MOUSELEAVE:
+            case WM_NCMOUSELEAVE:
+            {
+                RECT rc;
+                GetWindowRect(_hWnd_TitleBar, &rc);
+
+                POINT pt;
+                GetCursorPos(&pt);
+
+                _isTracking = false;
+                HWND pointWindow = WindowFromPoint(pt);
+                if (pointWindow == _hWnd_TitleBar)
+                {
+                    WPARAM button = OnNcHitTest(rc.right - pt.x, pt.y - rc.top);
+                    if (button == HTMINBUTTON || button == HTMAXBUTTON || button == HTCLOSE)
+                    {
+                        break; // Not Leave
+                    }
+                }
+                SetCaption_MoveTo(0);
+                break;
+            }
+
+            case WM_NCLBUTTONDOWN:
+            case WM_NCLBUTTONDBLCLK:
+            {
+                switch (wParam)
+                {
+                    case HTCAPTION:
+                    case HTTOP:
+                    case HTTOPLEFT:
+                    case HTTOPRIGHT:
+                    {
+                        return WindowProc(_hWnd, Msg, wParam, lParam);
+                    }
+                    case HTMINBUTTON:
+                    case HTMAXBUTTON:
+                    case HTCLOSE:
+                    {
+                        SetCaption_ButtonDown(wParam);
+                        SetCapture(_hWnd_TitleBar);
+                        break;
+                    }
+                }
+                return 0;
+            }
+
+            case WM_LBUTTONUP:
+            {
+                ReleaseCapture();
+
+                RECT rc;
+                GetClientRect(_hWnd_TitleBar, &rc);
+
+                POINT pt{ GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam) };
+                if (!PtInRect(&rc, pt))
+                {
+                    SetCaption_Cleared();
                     break;
                 }
-                default:
-                    SetCaptionNormal();
-            }
-            break;
-        }
-        case WM_MOUSELEAVE:
-        case WM_NCMOUSELEAVE:
-        {
-            //SetCaptionNormal();
 
-            POINT pt;
-            GetCursorPos(&pt);
-            HWND cursorWindow = WindowFromPoint(pt);
-            if (cursorWindow != _hWnd && cursorWindow != _hWnd_TitleBar)
-            {
-                // True Leave
-                SetCaptionNormal();
+                wParam = OnNcHitTest(rc.right - pt.x, pt.y - rc.top);
+                [[fallthrough]];
             }
-            else
+            case WM_NCLBUTTONUP:
             {
-                auto hitButton = OnNcHitTest(pt);
-                if (hitButton != HTMINBUTTON && hitButton != HTMAXBUTTON && hitButton != HTCLOSE)
+                switch (wParam)
                 {
-                    SetCaptionNormal();
+                    case HTTOP:
+                    case HTTOPLEFT:
+                    case HTTOPRIGHT:
+                    case HTCAPTION:
+                    {
+                        SetCaption_Cleared();
+                        return WindowProc(_hWnd, Msg, wParam, lParam);
+                    }
+                    case HTMINBUTTON:
+                    case HTMAXBUTTON:
+                    case HTCLOSE:
+                    {
+                        SetCaption_ButtonUp(wParam);
+                        break;
+                    }
+                    default:
+                    {
+                        SetCaption_Cleared();
+                        break;
+                    }
                 }
+                return 0;
             }
 
-            _isTracking = false;
-            break;
+            // Right Button Click
+            case WM_NCRBUTTONDOWN:
+            case WM_NCRBUTTONDBLCLK:
+            case WM_NCRBUTTONUP:
+                return WindowProc(_hWnd, Msg, wParam, lParam);
         }
-        case WM_NCLBUTTONDOWN:
-        case WM_NCLBUTTONDBLCLK:
-        {
-            switch (wParam)
-            {
-                case HTTOP:
-                case HTTOPLEFT:
-                case HTTOPRIGHT:
-                case HTCAPTION:
-                {
-                    return WindowProc(_hWnd, Msg, wParam, lParam);
-                }
-                case HTMINBUTTON:
-                case HTMAXBUTTON:
-                case HTCLOSE:
-                {
-                    SetCaptionPressed(wParam);
-                    SetCapture(_hWnd_TitleBar);
-                }
-            }
-            return 0;
-        }
-        case WM_LBUTTONUP:
-        {
-            ReleaseCapture();
-
-            POINT pt{ LOWORD(lParam), HIWORD(lParam) };
-            ClientToScreen(_hWnd_TitleBar, &pt);
-            wParam = WindowProc(_hWnd, WM_NCHITTEST, 0, MAKELPARAM(pt.x, pt.y));
-            [[fallthrough]];
-        }
-        case WM_NCLBUTTONUP:
-        {
-            switch (wParam)
-            {
-                case HTTOP:
-                case HTTOPLEFT:
-                case HTTOPRIGHT:
-                case HTCAPTION:
-                {
-                    SetCaptionReleased();
-                    return WindowProc(_hWnd, Msg, wParam, lParam);
-                }
-                case HTMINBUTTON:
-                case HTMAXBUTTON:
-                case HTCLOSE:
-                {
-                    SetCaptionReleased(wParam);
-                    break;
-                }
-                default:
-                    SetCaptionReleased();
-            }
-            return 0;
-        }
-        case WM_NCRBUTTONDOWN:
-        case WM_NCRBUTTONDBLCLK:
-        case WM_NCRBUTTONUP:
-            return WindowProc(_hWnd, Msg, wParam, lParam);
     }
+
     return DefWindowProcW(hWnd, Msg, wParam, lParam);
 }
 
@@ -545,8 +762,18 @@ template <bool _IsTitleBar> LRESULT __stdcall Window::WndProc(HWND hWnd, UINT Ms
 {
     if (Msg == WM_NCCREATE)
     {
-        auto params = (LPCREATESTRUCTW)lParam;
-        SetWindowLongPtr(hWnd, GWLP_USERDATA, (LONG_PTR)params->lpCreateParams);
+        auto window = (Window*)reinterpret_cast<LPCREATESTRUCTW>(lParam)->lpCreateParams;
+        SetWindowLongPtr(hWnd, GWLP_USERDATA, (LONG_PTR)window);
+
+        if constexpr (_IsTitleBar)
+        {
+            window->_hWnd_TitleBar = hWnd;
+        }
+        else
+        {
+            window->_hWnd = hWnd;
+        }
+        
         return 1;
     }
 

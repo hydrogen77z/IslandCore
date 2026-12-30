@@ -1,0 +1,7 @@
+﻿namespace IslandCore
+{
+	runtimeclass WindowSizeChangedEventArgs
+	{
+		Windows.Graphics.SizeInt32 Size{ get; };
+	};
+}

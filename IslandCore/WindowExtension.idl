@@ -1,0 +1,23 @@
+﻿import "Window.idl";
+
+namespace IslandCore
+{
+	enum SystemBackdropType
+	{
+		Auto,
+		None,
+		Mica,
+		Acrylic,
+		MicaAlt,
+	};
+
+    static runtimeclass WindowExtension
+    {
+        static Boolean IsXamlBackgroundTransparent;
+
+        static Boolean IsSupportSystemBackdrop{ get; };
+
+		static SystemBackdropType GetWindowSystemBackdrop(Windows.UI.WindowId windowId);
+        static void SetWindowSystemBackdrop(Windows.UI.WindowId windowId, SystemBackdropType backdropType);
+    };
+}

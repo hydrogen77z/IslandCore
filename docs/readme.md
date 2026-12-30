@@ -147,32 +147,20 @@ For C++/WinRT Project (.vcxproj):
         <ApplicationTypeRevision>10.0</ApplicationTypeRevision>
         <DesktopCompatible>true</DesktopCompatible>
 
-        <!-- You can change this value to true if you want to package the app -->
-        <IsPackaged>false</IsPackaged>
-
         <!-- Decide whether to remove the WebView2 runtime based on your needs -->
         <RemoveWebView2Component>false</RemoveWebView2Component>
     </Project>
 
 ## 4. Other Settings
 
-Set the `PopupHelper.IsThemeAware` attached property for all elements with a Popup, for example:
+Set the `Window.RequestedTheme` property for the window to set a window-level theme, for example:
 
-    <ComboBox island:PopupHelper.IsThemeAware="True">
-        <ComboBoxItem Content="Item 1" />
-        <ComboBoxItem Content="Item 2" />
-        <ComboBoxItem Content="Item 3" />
-    </ComboBox>
+    _window.RequestedTheme = ElementTheme.Dark;
 
-Fixing the issue with the ToolTip theme color, for example:
+Set a system backdrop for the window, for example:
 
-    ToolTipHelper.SetNewDefaultToolTipStyle();
-    ToolTipHelper.SetGlobalToolTipThemeProvider(this);
-
-Set a backdrop for the window, for example:
-
-    if (XamlSourceTransparencyHelper.IsSupportMicaBackdrop)
+    if (WindowExtension.IsSupportSystemBackdrop)
     {
-        XamlSourceTransparencyHelper.IsBackgroundTransparent = true;
-        _window.WindowBackdropType = WindowBackdropType.Mica;
+        WindowExtension.IsBackgroundTransparent = true;
+        WindowExtension.SetWindowSystemBackdrop(_window.Handle, SystemBackdropType.Mica);
     }

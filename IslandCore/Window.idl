@@ -1,44 +1,14 @@
+﻿import "WindowActivatedEventArgs.idl";
+import "WindowClosingEventArgs.idl";
+import "WindowSizeChangedEventArgs.idl";
+
 namespace IslandCore
 {
-	enum TitleBarHeightOption
+	enum TitleBarButtonHeightOption
 	{
 		Standard,
 		Tall,
-		Collapsed,
 	};
-
-	enum WindowBackdropType
-	{
-		Auto,
-		None,
-		Mica,
-		Acrylic,
-		MicaAlt,
-	};
-	
-	enum WindowActivationState
-	{
-		Deactivated,
-		CodeActivated,
-		PointerActivated,
-	};
-
-	runtimeclass WindowActivatedEventArgs
-	{
-		WindowActivationState WindowActivationState{ get; };
-	};
-
-	runtimeclass WindowClosingEventArgs
-	{
-		Boolean Cancel;
-	};
-
-	runtimeclass WindowSizeChangedEventArgs
-	{
-		Windows.Foundation.Size Size{ get; };
-		Int32 Width{ get; };
-		Int32 Height{ get; };
-	}
 
 	[contentproperty("Content")]
 	unsealed runtimeclass Window
@@ -63,14 +33,20 @@ namespace IslandCore
 		Windows.Graphics.RectInt32 Bounds{ get; };
 		Boolean IsVisible{ get; };
 
-		Boolean ExtendsContentIntoTitleBar;
-		TitleBarHeightOption TitleBarHeightOption;
+		Boolean IsMaximized{ get; };
 
-		void SetTitleBar(Windows.UI.Xaml.UIElement titleBar);
+		Boolean ExtendsContentIntoTitleBar;
+		Boolean IsTitleBarButtonsVisible;
+		TitleBarButtonHeightOption TitleBarButtonHeightOption;
+		Double TitleBarHeight;
+
+		Windows.UI.Xaml.ElementTheme RequestedTheme;
+		Windows.UI.Xaml.ElementTheme ActualTheme{ get; };
+
+		event Windows.Foundation.TypedEventHandler<Windows.UI.Xaml.FrameworkElement, Object> ActualThemeChanged;
+
 		Windows.Foundation.Collections.IVector<Windows.UI.Xaml.UIElement> PassthroughElements{ get; };
 		void RecomputeDragRegions();
-
-		WindowBackdropType WindowBackdropType;
 
 		void Move(Int32 x, Int32 y);
 		void Resize(Int32 width, Int32 height);
@@ -80,5 +56,5 @@ namespace IslandCore
 		event Windows.Foundation.TypedEventHandler<Window, WindowClosingEventArgs> Closing;
 		event Windows.Foundation.TypedEventHandler<Window, Object> Closed;
 		event Windows.Foundation.TypedEventHandler<Window, WindowSizeChangedEventArgs> SizeChanged;
-	}
+	};
 }

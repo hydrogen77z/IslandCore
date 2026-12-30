@@ -4,6 +4,7 @@
 #include "WindowActivatedEventArgs.h"
 #include "WindowClosingEventArgs.h"
 #include "WindowSizeChangedEventArgs.h"
+#include <windows.ui.xaml.hosting.desktopwindowxamlsource.h>
 
 using winrt::IslandCore::implementation::Window;
 using winrt::IslandCore::implementation::Application;
@@ -11,7 +12,7 @@ using winrt::IslandCore::implementation::Application;
 void Window::Activate()
 {
     ShowWindow(_hWnd, SW_SHOW);
-    UpdateWindow(_hWnd);
+    SetForegroundWindow(_hWnd);
 }
 void Window::Close()
 {
@@ -67,8 +68,8 @@ winrt::hstring Window::Title()
     }
 
     std::wstring title;
-    title.reserve(length);
-    GetWindowTextW(_hWnd, title.data(), length);
+    title.resize(length);
+    title.resize(GetWindowTextW(_hWnd, title.data(), length));
     return hstring{ title };
 }
 void Window::Title(hstring const& value)
@@ -82,30 +83,30 @@ winrt::Windows::UI::Xaml::UIElement Window::Content()
 }
 void Window::Content(winrt::Windows::UI::Xaml::UIElement const& value)
 {
-    if (auto oldContent = _contentPresenter.Content().try_as<Windows::UI::Xaml::FrameworkElement>())
-    {
-        oldContent.ActualThemeChanged(_ContentActualThemeChangedEvent);
-    }
+    //if (auto oldContent = _contentPresenter.Content().try_as<Windows::UI::Xaml::FrameworkElement>())
+    //{
+    //    oldContent.ActualThemeChanged(_ContentActualThemeChangedEvent);
+    //}
 
     _contentPresenter.Content(value);
 
-    if (auto newContent = value.try_as<Windows::UI::Xaml::FrameworkElement>())
-    {
-        OnContentActualThemeChanged(newContent, nullptr);
-        _ContentActualThemeChangedEvent = newContent.ActualThemeChanged({ this, &Window::OnContentActualThemeChanged });
-    }
+    //if (auto newContent = value.try_as<Windows::UI::Xaml::FrameworkElement>())
+    //{
+    //    OnContentActualThemeChanged(newContent, nullptr);
+    //    _ContentActualThemeChangedEvent = newContent.ActualThemeChanged({ this, &Window::OnContentActualThemeChanged });
+    //}
 }
 
 winrt::Windows::UI::WindowId Window::Handle()
 {
-    return { (uint64_t)_hWnd };
+    return { reinterpret_cast<uint64_t>(_hWnd) };
 }
 
 winrt::Windows::Graphics::SizeInt32 Window::Size()
 {
     RECT rc;
-    GetWindowRect(_hWnd, &rc);
-    return { rc.right - rc.left, rc.bottom - rc.top };
+    GetClientRect(_hWnd, &rc);
+    return { rc.right, rc.bottom };
 }
 
 winrt::Windows::Graphics::RectInt32 Window::Bounds()
@@ -118,6 +119,10 @@ winrt::Windows::Graphics::RectInt32 Window::Bounds()
 bool Window::IsVisible()
 {
     return IsWindowVisible(_hWnd);
+}
+bool Window::IsMaximized()
+{
+    return _isMaximized;
 }
 bool Window::ExtendsContentIntoTitleBar()
 {
@@ -132,36 +137,80 @@ void Window::ExtendsContentIntoTitleBar(bool value)
     }
 }
 
-winrt::IslandCore::TitleBarHeightOption Window::TitleBarHeightOption()
+bool Window::IsTitleBarButtonsVisible()
 {
-    return _TitleBarHeightOption;
+    return _IsTitleBarButtonsVisible;
 }
-void Window::TitleBarHeightOption(IslandCore::TitleBarHeightOption const& value)
+void Window::IsTitleBarButtonsVisible(bool value)
 {
-    if (_TitleBarHeightOption != value)
+    if (_IsTitleBarButtonsVisible != value)
     {
-        _TitleBarHeightOption = value;
+        _IsTitleBarButtonsVisible = value;
+        UpdateCaptionButtonsHeightAndVisible();
+    }
+}
 
-        if (_closeButton)
-        {
-            UpdateCaptionButtons();
-        }
-    }
-}
-void Window::SetTitleBar(Windows::UI::Xaml::UIElement const& titleBar)
+double Window::TitleBarHeight()
 {
-    if (auto oldFrameworkElement = _titleBarElement.try_as<Windows::UI::Xaml::FrameworkElement>())
+    return _TitleBarHeight;
+}
+void Window::TitleBarHeight(double value)
+{
+    if (_TitleBarHeight != value)
     {
-        oldFrameworkElement.SizeChanged(_TitleBarElementSizeChangedEvent);
-    }
-    _titleBarElement = titleBar;
-
-    if (auto frameworkElement = _titleBarElement.try_as<Windows::UI::Xaml::FrameworkElement>())
-    {
-        OnTitleBarElementSizeChanged(frameworkElement, nullptr);
-        _TitleBarElementSizeChangedEvent = frameworkElement.SizeChanged({ this, &Window::OnTitleBarElementSizeChanged });
+        _TitleBarHeight = value;
+        UpdateWindowTitleBarSize();
     }
 }
+
+winrt::IslandCore::TitleBarButtonHeightOption Window::TitleBarButtonHeightOption()
+{
+    return _TitleBarButtonHeightOption;
+}
+void Window::TitleBarButtonHeightOption(IslandCore::TitleBarButtonHeightOption const& value)
+{
+    if (_TitleBarButtonHeightOption != value)
+    {
+        _TitleBarButtonHeightOption = value;
+        UpdateCaptionButtonsHeightAndVisible();
+    }
+}
+
+//winrt::Windows::UI::Xaml::Media::Brush Window::Background()
+//{
+//    return _rootContainer.Background();
+//}
+
+//void Window::Background(Windows::UI::Xaml::Media::Brush const& value)
+//{
+//    _rootContainer.Background(value);
+//}
+
+//winrt::Windows::UI::Xaml::BrushTransition Window::BackgroundTransition()
+//{
+//    return _rootContainer.BackgroundTransition();
+//}
+
+//void Window::BackgroundTransition(Windows::UI::Xaml::BrushTransition const& value)
+//{
+//    _rootContainer.BackgroundTransition(value);
+//}
+
+winrt::Windows::UI::Xaml::ElementTheme Window::RequestedTheme()
+{
+    return _rootContainer.RequestedTheme();
+}
+
+void Window::RequestedTheme(winrt::Windows::UI::Xaml::ElementTheme const& value)
+{
+    _rootContainer.RequestedTheme(value);
+}
+
+winrt::Windows::UI::Xaml::ElementTheme Window::ActualTheme()
+{
+    return _rootContainer.ActualTheme();
+}
+
 winrt::Windows::Foundation::Collections::IVector<winrt::Windows::UI::Xaml::UIElement> Window::PassthroughElements()
 {
     return _PassthroughElements;
@@ -169,54 +218,27 @@ winrt::Windows::Foundation::Collections::IVector<winrt::Windows::UI::Xaml::UIEle
 
 void Window::Move(int32_t x, int32_t y)
 {
-    SetWindowPos(_hWnd, nullptr, x, y, 0, 0, SWP_NOACTIVATE | SWP_NOSIZE | SWP_NOZORDER | SWP_SHOWWINDOW);
+    SetWindowPos(_hWnd, nullptr, x, y, 0, 0, SWP_NOACTIVATE | SWP_NOSIZE | SWP_NOZORDER);
 }
 
 void Window::Resize(int32_t width, int32_t height)
 {
-    SetWindowPos(_hWnd, nullptr, 0, 0, width, height, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOZORDER | SWP_SHOWWINDOW);
+    SetWindowPos(_hWnd, nullptr, 0, 0, width, height, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOZORDER);
 }
 
 void Window::SetPosition(int32_t x, int32_t y, int32_t width, int32_t height)
 {
-    SetWindowPos(_hWnd, nullptr, x, y, width, height, SWP_NOACTIVATE | SWP_NOZORDER | SWP_SHOWWINDOW);
+    SetWindowPos(_hWnd, nullptr, x, y, width, height, SWP_NOACTIVATE | SWP_NOZORDER);
 }
 
-winrt::IslandCore::WindowBackdropType Window::WindowBackdropType()
+winrt::event_token Window::ActualThemeChanged(winrt::Windows::Foundation::TypedEventHandler<winrt::Windows::UI::Xaml::FrameworkElement, winrt::Windows::Foundation::IInspectable> const& handler)
 {
-    return _WindowBackdropType;
+    return _rootContainer.ActualThemeChanged(handler);
 }
-
-void Window::WindowBackdropType(winrt::IslandCore::WindowBackdropType const& value)
+void Window::ActualThemeChanged(winrt::event_token const& token) noexcept
 {
-    if (_WindowBackdropType != value)
-    {
-        _WindowBackdropType = value;
-
-        DWM_SYSTEMBACKDROP_TYPE type;
-        switch (value)
-        {
-            case IslandCore::WindowBackdropType::Auto:
-                type = DWM_SYSTEMBACKDROP_TYPE::DWMSBT_AUTO;
-                break;
-            case IslandCore::WindowBackdropType::Mica:
-                type = DWM_SYSTEMBACKDROP_TYPE::DWMSBT_MAINWINDOW;
-                break;
-            case IslandCore::WindowBackdropType::Acrylic:
-                type = DWM_SYSTEMBACKDROP_TYPE::DWMSBT_TRANSIENTWINDOW;
-                break;
-            case IslandCore::WindowBackdropType::MicaAlt:
-                type = DWM_SYSTEMBACKDROP_TYPE::DWMSBT_TABBEDWINDOW;
-                break;
-            default:
-                type = DWM_SYSTEMBACKDROP_TYPE::DWMSBT_NONE;
-        }
-
-        auto result = DwmSetWindowAttribute(_hWnd, DWMWA_SYSTEMBACKDROP_TYPE, &type, sizeof type);
-        OutputDebugStringW(L"\n");
-    }
+    _rootContainer.ActualThemeChanged(token);
 }
-
 winrt::event_token Window::Activated(winrt::Windows::Foundation::TypedEventHandler<winrt::IslandCore::Window, winrt::IslandCore::WindowActivatedEventArgs> const& handler)
 {
     return _Activated.add(handler);
@@ -272,32 +294,69 @@ bool Window::OnClosing()
 
 void Window::OnClosed()
 {
-    _Closed(*this, nullptr);
-}
+    _isDestroying = true;
 
-void Window::OnCleanWindowResources()
-{
-    ShowWindow(_hWnd, SW_HIDE);
-
-    Application::_current->_settings.ColorValuesChanged(_ColorValuesChangedEvent);
-    Application::_current->RemoveWindow(_ClosedFromApplication);
-    OnClosed();
+    IslandHelper::RemoveCoreWindowParent(_hWnd);
 
     DestroyWindow(_hWnd);
+    
+    //if (auto oldContent = _contentPresenter.Content().try_as<Windows::UI::Xaml::FrameworkElement>())
+    //{
+    //    oldContent.ActualThemeChanged(_ContentActualThemeChangedEvent);
+    //}
+
+    _Closed(*this, nullptr);
+
+    if (_desktopWindowTarget)
+    {
+        _desktopWindowTarget.Root(nullptr);
+        _desktopWindowTarget.Close();
+    }
+    _windowXamlSource.Content(nullptr);
+    _windowXamlSource.Close();
+
+    Application::_current->RemoveWindow(_ClosedFromApplication);
 }
 
 void Window::OnClosedFromApplication(IInspectable const& sender, IInspectable const& args)
 {
-    OnCleanWindowResources();
+    OnClosed();
 }
 
-void Window::OnSizeChanged(int width, int height)
+void Window::OnSizeChanged(int32_t width, int32_t height)
 {
     if (_SizeChanged)
     {
         auto args = winrt::make_self<winrt::IslandCore::implementation::WindowSizeChangedEventArgs>();
-        args->_Width = width;
-        args->_Height = height;
+        args->_Size = { width, height };
         _SizeChanged(*this, *args);
+    }
+}
+
+void Window::OnRootContainerLoadedOnce()
+{
+    //AccentPolicy policy{};
+    //policy.AccentState = AccentState::ACCENT_ENABLE_ACRYLICBLURBEHIND;
+    //
+    //auto result = IslandHelper::SetWindowCompositionAttribute(_hWnd, WindowCompositionAttribute::WCA_ACCENT_POLICY, &policy, sizeof(policy));
+
+    Windows::UI::Xaml::Controls::Border border;
+    Windows::UI::Xaml::Controls::Primitives::Popup popup;
+    popup.Child(border);
+
+    auto elements = _rootContainer.Children();
+    {
+        elements.Append(popup);
+
+        popup.IsOpen(true);
+        _popupRoot = Windows::UI::Xaml::Media::VisualTreeHelper::GetParent(border).try_as<Windows::UI::Xaml::FrameworkElement>();
+        if (_popupRoot)
+        {
+            _popupRoot.RequestedTheme(_rootContainer.RequestedTheme());
+        }
+
+        popup.IsOpen(false);
+
+        elements.RemoveAt(elements.Size() - 1);
     }
 }

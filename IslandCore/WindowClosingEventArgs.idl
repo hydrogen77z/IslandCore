@@ -1,0 +1,7 @@
+﻿namespace IslandCore
+{
+	runtimeclass WindowClosingEventArgs
+	{
+		Boolean Cancel;
+	};
+}

@@ -1,8 +1,0 @@
-﻿namespace IslandCore.Helpers
-{
-	static runtimeclass XamlSourceHelper
-	{
-		static Boolean IsBackgroundTransparent;
-		static Boolean IsSupportMicaBackdrop{ get; };
-	};
-}

@@ -10,7 +10,13 @@
     mc:Ignorable="d">
 
     <Page.Resources>
-        <AcrylicBrush x:Key="PageAcrylic" BackgroundSource="HostBackdrop" TintTransitionDuration="0:0:0.5" TintOpacity="0.5" TintLuminosityOpacity="1" />
+        <AcrylicBrush x:Key="PageAcrylic"
+                      BackgroundSource="HostBackdrop"
+                      TintTransitionDuration="0:0:0.5"
+                      TintOpacity="0"
+                      TintLuminosityOpacity="0"
+                      TintColor="#FF202020"
+                      FallbackColor="#FF202020" />
 
         <Style x:Key="NavigationBackButtonNormalStyle" TargetType="Button">
             <Setter Property="Background" Value="{ThemeResource NavigationViewBackButtonBackground}" />
@@ -76,7 +82,8 @@
         </Style>
     </Page.Resources>
 
-    <Grid>
+    <!-- Background="#9D000000" 0.62 -->
+    <Grid Background="{ThemeResource PageAcrylic}">
         <Grid.BackgroundTransition>
             <BrushTransition  />
         </Grid.BackgroundTransition>
@@ -90,10 +97,11 @@
             </Style>
         </Grid.Resources>-->
 
-        <Grid x:Name="MainTitleBar" Height="48" Canvas.ZIndex="1">
+        <Grid x:Name="MainTitleBar" Height="48">
             <!--<Button x:Name="BackButton" Style="{StaticResource NavigationBackButtonNormalStyle}" Margin="4,0,0,0" />-->
             <AutoSuggestBox x:Name="SuggestBox" Width="300" GotFocus="SuggestBox_GotFocus"
                             VerticalAlignment="Center" HorizontalAlignment="Center" PlaceholderText="Search" />
+            <!--<Button VerticalAlignment="Center" HorizontalAlignment="Right" Content="Test" Width="150" Margin="0,0,16,0" />-->
         </Grid>
 
         <muxc:NavigationView Grid.Row="1"
@@ -111,86 +119,128 @@
                 <muxc:NavigationViewItem Icon="Go" Content="Navigation Item 5" />
             </muxc:NavigationView.MenuItems>
 
+            <Grid>
+                <StackPanel Spacing="8" VerticalAlignment="Center" HorizontalAlignment="Center">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
 
-            <StackPanel Spacing="8" VerticalAlignment="Center" HorizontalAlignment="Center">
-                <Button x:Name="ToolTipButton" Content="Options" ToolTipService.ToolTip="Options Button" island:ToolTipHelper.IsThemeAware="True" HorizontalAlignment="Stretch" Click="Button_Click_2">
-                    <Button.Flyout>
-                        <MenuFlyout>
-                            <MenuFlyoutItem Text="Reset"/>
-                            <MenuFlyoutSeparator/>
-                            <ToggleMenuFlyoutItem Text="Repeat" IsChecked="True"/>
-                            <ToggleMenuFlyoutItem Text="Shuffle" IsChecked="True"/>
-                        </MenuFlyout>
-                    </Button.Flyout>
-                </Button>
+                        <Rectangle Width="46" Height="32" Opacity="0.6" Fill="Red" />
+                        <Rectangle Grid.Column="1" Width="46" Height="32" Opacity="0.6" Fill="Green" />
+                        <Rectangle Grid.Column="2" Width="46" Height="32" Opacity="0.6" Fill="Blue" />
+                    </Grid>
+                    
+                    <Button x:Name="ToolTipButton" Content="Options" ToolTipService.ToolTip="Options Button" HorizontalAlignment="Stretch" Click="Button_Click_2">
+                        <Button.Flyout>
+                            <MenuFlyout>
+                                <MenuFlyoutItem Text="Reset"/>
+                                <MenuFlyoutSeparator/>
+                                <ToggleMenuFlyoutItem Text="Repeat" IsChecked="True"/>
+                                <ToggleMenuFlyoutItem Text="Shuffle" IsChecked="True"/>
+                            </MenuFlyout>
+                        </Button.Flyout>
+                    </Button>
 
-                <Button x:Uid="Click" Click="Button_Click" HorizontalAlignment="Stretch" Style="{StaticResource AccentButtonStyle}" />
+                    <TextBlock Text="TintOpacity: " />
+                    <Slider x:Name="TintOpacitySlider" Minimum="0" Maximum="1" StepFrequency="0.01" ValueChanged="TintOpacitySlider_ValueChanged" />
 
-                <ComboBox HorizontalAlignment="Stretch" PlaceholderText="Test Button" VerticalAlignment="Center" island:PopupHelper.IsThemeAware="True">
-                    <ComboBoxItem Content="Combo Item 1" />
-                    <ComboBoxItem Content="Combo Item 2" />
-                    <ComboBoxItem Content="Combo Item 3" />
-                </ComboBox>
+                    <TextBlock Text="TintLuminosityOpacity: " />
+                    <Slider x:Name="TintLuminosityOpacitySlider" Minimum="0" Maximum="1" StepFrequency="0.01" ValueChanged="TintLuminosityOpacitySlider_ValueChanged" />
 
-                <ComboBox x:Name="ThemeComboBox" HorizontalAlignment="Stretch" SelectionChanged="ComboBox_SelectionChanged" island:PopupHelper.IsThemeAware="True">
-                    <ComboBoxItem Content="Default" IsSelected="True" />
-                    <ComboBoxItem Content="Light" />
-                    <ComboBoxItem Content="Dark" />
-                </ComboBox>
+                    <Button x:Uid="Click" Click="Button_Click" HorizontalAlignment="Stretch" Style="{StaticResource AccentButtonStyle}" />
 
-                <Button Content="Test" HorizontalAlignment="Stretch">
-                    <Button.Flyout>
-                        <Flyout>
-                            <TextBlock Text="Flyout Control" />
-                        </Flyout>
-                    </Button.Flyout>
-                </Button>
+                    <ComboBox HorizontalAlignment="Stretch" PlaceholderText="Test Button" VerticalAlignment="Center">
+                        <ComboBoxItem Content="Combo Item 1" />
+                        <ComboBoxItem Content="Combo Item 2" />
+                        <ComboBoxItem Content="Combo Item 3" />
+                    </ComboBox>
 
-                <Button x:Name="TestButton" Click="Button_Click_1" Content="Show TeachingTip" Width="240" />
+                    <ComboBox x:Name="ThemeComboBox" HorizontalAlignment="Stretch" SelectionChanged="ComboBox_SelectionChanged">
+                        <ComboBoxItem Content="Default" IsSelected="True" />
+                        <ComboBoxItem Content="Light" />
+                        <ComboBoxItem Content="Dark" />
+                    </ComboBox>
 
-                <ToggleSwitch x:Name="ExtendToggleSwitch" OnContent="Extended" OffContent="System" Toggled="ExtendToggleSwitch_Toggled" />
+                    <Button Content="Test" HorizontalAlignment="Stretch">
+                        <Button.Flyout>
+                            <Flyout>
+                                <TextBlock Text="Flyout Control" />
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
 
-                <CommandBar Background="Transparent" IsOpen="False" DefaultLabelPosition="Right" island:PopupHelper.IsThemeAware="True">
-                    <AppBarButton Icon="Add" Label="Add"/>
-                    <AppBarButton Icon="Edit" Label="Edit"/>
-                    <AppBarButton Icon="Share" Label="Share"/>
-                    <CommandBar.SecondaryCommands>
-                        <AppBarButton Icon="Setting" Label="Settings">
-                            <AppBarButton.KeyboardAccelerators>
-                                <KeyboardAccelerator Modifiers="Control" Key="I" />
-                            </AppBarButton.KeyboardAccelerators>
-                        </AppBarButton>
-                    </CommandBar.SecondaryCommands>
-                </CommandBar>
+                    <Button x:Name="TestButton" Click="Button_Click_1" Content="Show TeachingTip" Width="240" />
 
-                <muxc:NumberBox x:Name="NumberBox1" 
+                    <Button x:Name="CreateMainPage" Click="CreateMainPage_Click" Content="Create MainPage" Width="240" />
+
+                    <Button x:Name="ShowPopup" Click="ShowPopup_Click"  Content="Show Popup" Width="240" />
+
+                    <ToggleSwitch x:Name="ExtendToggleSwitch" OnContent="Extended" OffContent="System" IsOn="False" Toggled="ExtendToggleSwitch_Toggled" />
+
+                    <ToggleSwitch x:Name="VisibleToggleSwitch" OnContent="Visible" OffContent="Invisible" IsOn="True" Toggled="VisibleToggleSwitch_Toggled" />
+
+                    <ComboBox x:Name="TitleBarButtonHeightComboBox" SelectionChanged="TitleBarButtonHeightComboBox_SelectionChanged">
+                        <ComboBoxItem Content="Standard" IsSelected="True" />
+                        <ComboBoxItem Content="Tall" />
+                    </ComboBox>
+
+                    <CommandBar Background="Transparent" IsOpen="False" DefaultLabelPosition="Right">
+                        <AppBarButton Icon="Add" Label="Add"/>
+                        <AppBarButton Icon="Edit" Label="Edit"/>
+                        <AppBarButton Icon="Share" Label="Share"/>
+                        <CommandBar.SecondaryCommands>
+                            <AppBarButton Icon="Setting" Label="Settings">
+                                <AppBarButton.KeyboardAccelerators>
+                                    <KeyboardAccelerator Modifiers="Control" Key="I" />
+                                </AppBarButton.KeyboardAccelerators>
+                            </AppBarButton>
+                        </CommandBar.SecondaryCommands>
+                    </CommandBar>
+
+                    <muxc:NumberBox x:Name="NumberBox1" 
                                 Header="Enter an integer:"
                                 Value="1"
                                 Foreground="{ThemeResource TextControlForeground}"
                                 SpinButtonPlacementMode="Compact"
                                 SmallChange="10"
-                                LargeChange="100"
-                                island:PopupHelper.IsThemeAware="True" />
+                                LargeChange="100" />
 
-                <AutoSuggestBox PlaceholderText="PlaceholderText" island:PopupHelper.IsThemeAware="True">
-                    <AutoSuggestBox.Items>
-                        <x:String>Result 1</x:String>
-                        <x:String>Result 2</x:String>
-                        <x:String>Result 3</x:String>
-                        <x:String>Result 4</x:String>
-                    </AutoSuggestBox.Items>
-                </AutoSuggestBox>
+                    <AutoSuggestBox PlaceholderText="PlaceholderText">
+                        <AutoSuggestBox.Items>
+                            <x:String>Result 1</x:String>
+                            <x:String>Result 2</x:String>
+                            <x:String>Result 3</x:String>
+                            <x:String>Result 4</x:String>
+                        </AutoSuggestBox.Items>
+                    </AutoSuggestBox>
 
-                <muxc:TeachingTip x:Name="Tips" island:PopupHelper.FixTeachingTipOpeningAnimation="True" Target="{x:Bind NumberBox1}" IsLightDismissEnabled="True" Closed="Tips_Closing">
-                    <StackPanel Spacing="8">
-                        <TextBlock Text="Teaching Tip" />
-                        <StackPanel Spacing="8" Orientation="Horizontal">
-                            <TextBox PlaceholderText="Placeholder1" />
-                            <TextBox PlaceholderText="Placeholder2" />
+                    <Popup x:Name="Popup1">
+                        <Border Padding="50" BorderBrush="Red" BorderThickness="1" CornerRadius="8" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="Test Popup" />
+                                <Button Content="Close" Click="Button_Click_3" />
+                            </StackPanel>
+                        </Border>
+                    </Popup>
+
+                    <muxc:TeachingTip x:Name="Tips" island:TeachingTipHelper.IsFixOpeningAnimation="True" Target="{x:Bind NumberBox1}" IsLightDismissEnabled="False" Closed="Tips_Closing">
+                        <StackPanel Spacing="8">
+                            <ContentPresenter Content="Teaching Tip" />
+                            <StackPanel Spacing="8" Orientation="Horizontal">
+                                <TextBox PlaceholderText="Placeholder1" />
+                                <TextBox PlaceholderText="Placeholder2" />
+                            </StackPanel>
                         </StackPanel>
-                    </StackPanel>
-                </muxc:TeachingTip>
-            </StackPanel>
+                    </muxc:TeachingTip>
+
+                    <Canvas Width="100" Height="100" IsHitTestVisible="False">
+                        <Button Width="100" Content="A" />
+                    </Canvas>
+                </StackPanel>
+            </Grid>
         </muxc:NavigationView>
     </Grid>
 </Page>

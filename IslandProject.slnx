@@ -36,6 +36,11 @@
       <Platform Solution="*|arm64" Project="ARM64" />
     </Project>
   </Folder>
+  <Folder Name="/Win32Example/">
+    <Project Path="Win32Example/Example1/Example1.vcxproj" Id="67dbd545-5a6b-43b6-aa7a-1fb2a0dda405">
+      <Platform Solution="*|arm64" Project="x64" />
+    </Project>
+  </Folder>
   <Project Path="IslandCore.Projection/IslandCore.Projection.csproj" Id="e236f35f-d1d3-4174-a436-2167e03aa15f">
     <Platform Solution="*|arm64" Project="arm64" />
     <Platform Solution="*|x64" Project="x64" />

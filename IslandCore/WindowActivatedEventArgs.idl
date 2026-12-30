@@ -1,0 +1,14 @@
+﻿namespace IslandCore
+{
+	enum WindowActivationState
+	{
+		Deactivated,
+		CodeActivated,
+		PointerActivated,
+	};
+
+	runtimeclass WindowActivatedEventArgs
+	{
+		WindowActivationState WindowActivationState{ get; };
+	};
+}

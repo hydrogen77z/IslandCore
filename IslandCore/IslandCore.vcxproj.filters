@@ -8,19 +8,12 @@
     <ClCompile Include="IslandHelper.cpp" />
     <ClCompile Include="Window.TitleBar.cpp" />
     <ClCompile Include="Window.CaptionButtons.cpp" />
-    <ClCompile Include="PopupHelper.cpp">
-      <Filter>Helpers</Filter>
-    </ClCompile>
-    <ClCompile Include="ToolTipHelper.cpp">
-      <Filter>Helpers</Filter>
-    </ClCompile>
     <ClCompile Include="WindowActivatedEventArgs.cpp" />
     <ClCompile Include="WindowClosingEventArgs.cpp" />
     <ClCompile Include="WindowSizeChangedEventArgs.cpp" />
-    <ClCompile Include="XamlSourceHelper.cpp">
-      <Filter>Helpers</Filter>
-    </ClCompile>
     <ClCompile Include="Generated Files\module.g.cpp" />
+    <ClCompile Include="TeachingTipHelper.cpp" />
+    <ClCompile Include="WindowExtension.cpp" />
   </ItemGroup>
   <ItemGroup>
     <None Include="IslandCore.def" />
@@ -32,31 +25,20 @@
     <ClInclude Include="Window.h" />
     <ClInclude Include="Application.h" />
     <ClInclude Include="IslandHelper.h" />
-    <ClInclude Include="PopupHelper.h">
-      <Filter>Helpers</Filter>
-    </ClInclude>
-    <ClInclude Include="ToolTipHelper.h">
-      <Filter>Helpers</Filter>
-    </ClInclude>
     <ClInclude Include="WindowActivatedEventArgs.h" />
     <ClInclude Include="WindowClosingEventArgs.h" />
     <ClInclude Include="WindowSizeChangedEventArgs.h" />
-    <ClInclude Include="XamlSourceHelper.h">
-      <Filter>Helpers</Filter>
-    </ClInclude>
+    <ClInclude Include="TeachingTipHelper.h" />
+    <ClInclude Include="WindowExtension.h" />
   </ItemGroup>
   <ItemGroup>
     <Midl Include="Window.idl" />
     <Midl Include="Application.idl" />
-    <Midl Include="PopupHelper.idl">
-      <Filter>Helpers</Filter>
-    </Midl>
-    <Midl Include="ToolTipHelper.idl">
-      <Filter>Helpers</Filter>
-    </Midl>
-    <Midl Include="XamlSourceHelper.idl">
-      <Filter>Helpers</Filter>
-    </Midl>
+    <Midl Include="TeachingTipHelper.idl" />
+    <Midl Include="WindowExtension.idl" />
+    <Midl Include="WindowActivatedEventArgs.idl" />
+    <Midl Include="WindowClosingEventArgs.idl" />
+    <Midl Include="WindowSizeChangedEventArgs.idl" />
   </ItemGroup>
   <ItemGroup>
     <Filter Include="Helpers">
