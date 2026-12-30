@@ -2,7 +2,7 @@
 <package>
     <metadata>
         <id>IslandCore</id>
-        <version>1.0.1</version>
+        <version>0.1.0</version>
         <title>IslandCore</title>
         <authors>hydrogen77z</authors>
         <license type="expression">MIT</license>
