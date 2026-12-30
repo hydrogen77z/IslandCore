@@ -31,11 +31,11 @@ MainPage::MainPage()
     //window.SetTitleBar(MainTitleBar());
     //ResetBackground(false);
 
-    if (IslandCore::WindowExtension::IsSupportSystemBackdrop())
-    {
-        IslandCore::WindowExtension::IsBackgroundTransparent(true);
-        //IslandCore::WindowExtension::SetWindowSystemBackdrop(window.Handle(), IslandCore::SystemBackdropType::Acrylic);
-    }
+    //if (IslandCore::WindowExtension::IsSupportSystemBackdrop())
+    //{
+    //    IslandCore::WindowExtension::IsXamlBackgroundTransparent(true);
+    //    IslandCore::WindowExtension::SetWindowSystemBackdrop(window.Handle(), IslandCore::SystemBackdropType::Acrylic);
+    //}
 
     // Important
     //IslandCore::Helpers::ToolTipHelper::SetExtendedToolTipStyle();
