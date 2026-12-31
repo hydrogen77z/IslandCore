@@ -116,16 +116,9 @@ For C# projects (.csproj):
             <Platforms>x86;x64;arm64</Platforms>
             <ApplicationManifest>app.manifest</ApplicationManifest>
 
-            <!-- ... -->
-
-            <!-- You can change this value to true if you want to package the app -->
-            <IsPackaged>false</IsPackaged>
-
             <!-- Decide whether to remove the WebView2 runtime based on your needs -->
             <RemoveWebView2Component>false</RemoveWebView2Component>
         </PropertyGroup>
-
-        <!-- ... -->
 
         <ItemGroup>
             <PackageReference Include="IslandCore" Version="1.0.0" />
